@@ -9,7 +9,7 @@ mbshBridge.console.log("\\Cyan%%%%%%\\End \\Green%%%%\\End\\Red%%%%\\End      \\
 mbshBridge.console.log("  \\Cyan%%%\\End \\Green%   %%%%%%%\\End    \\CyanShell: \\EndMbsh 7.2");
 mbshBridge.console.log("      \\Green%    %%    %\\End   \\CyanDE: \\EndBeansite Test Gui");
 mbshBridge.console.log("      \\Green%%%       %\\End    \\CyanCPU: \\EndIntel Celeron N4020 (2) @ 2.800GHz");
-mbshBridge.console.log("        \\Green%%%%%%%%\\End     \\CyanMemory: \\End2058MiB / 3805MiB");
+mbshBridge.console.log("        \\Green%%%%%%%%\\End     \\CyanMemory: \\End2058MiB / 3805MiB\n");
 mbshBridge.console.log(" ".repeat(21)
   +"\\bgBrightGray   \\End"
   +"\\bgBlack   \\End"

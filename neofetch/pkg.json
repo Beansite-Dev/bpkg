@@ -1,6 +1,6 @@
 {
   "name":"neofetch",
-  "version":[2,2,5],
+  "version":[2,3,6],
   "bundledFiles":[
     {
       "src":"./app.js",
