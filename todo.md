@@ -1,0 +1,3 @@
+- Add beanzip
+    - tool is analogous to 7zip
+    - suports .zip and optionally .7z and tarball
