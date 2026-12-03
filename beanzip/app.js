@@ -1,4 +1,3 @@
-import SevenZip from 'https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js';
 const{mods,cwd}=mbshBridge,{parsePath}=mbshBridge.lib,
   col={ok:"Green",warn:"Yellow",info:"Cyan",dim:"Gray"},
   paint=(clr,s)=>`\\${clr}${s}\\End`,
@@ -57,6 +56,7 @@ const{mods,cwd}=mbshBridge,{parsePath}=mbshBridge.lib,
   try{
     const{n,bytes}=await readArchive(pos[0]),outParts=outFlag?parsePath(outFlag.slice(2),cwd):[...cwd];
     log(paint(col.info,"loading 7zip..."));
+    const{default:SevenZip}=await import("https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js");
     const z=await SevenZip({print:l=>log(paint(col.dim,clean(l))),printErr:l=>warn(clean(l))}),
       walk=(p,rel=[])=>z.FS.readdir(p).filter(x=>x!=="."&&x!=="..").flatMap(x=>{
         const full=`${p}/${x}`,{mode,mtime}=z.FS.stat(full),r=[...rel,x];
