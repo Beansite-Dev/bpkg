@@ -41,7 +41,7 @@ const{mods,dirTree}=mbshBridge,{parsePath}=mbshBridge.lib,
     return new Blob([b]);
   },
   readArchive=async p=>{
-    const parts=parsePath(p,cw4d),n=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,n);
+    const parts=parsePath(p,cwd),n=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,n);
     if(!id)throw new Error(`${p}: no such file`);
     const d=mods.getFilesystemObjectInfo(dir,id).data;
     if(!(d instanceof Blob))throw new Error(`${p}: file data is stored as text, expected a Blob`);
@@ -64,7 +64,7 @@ const{mods,dirTree}=mbshBridge,{parsePath}=mbshBridge.lib,
         return z.FS.isDir(mode)?[{rel:r,dir:true,mtime},...walk(full,r)]:[{rel:r,dir:false,mtime,full}];
       });
     z.FS.writeFile(`/${n}`,bytes);
-    const code=z.callMain(["x",`/${n}`,"-o/out","-y"]);
+    const code=z.callMain(["x",`/${n}`,"-o/out","-y","-bd"]);
     if(code)throw new Error(`7z exited with code ${code}`);
     if(!z.FS.analyzePath("/out").exists)throw new Error("nothing was extracted");
     let files=0,dirs=0,skipped=0;
