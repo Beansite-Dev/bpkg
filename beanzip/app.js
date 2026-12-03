@@ -50,12 +50,12 @@ const{mods,cwd}=mbshBridge,{parsePath}=mbshBridge.lib,
   const rest=mbshBridge.args.slice(1),flags=rest.filter(a=>a.startsWith("-")),pos=rest.filter(a=>!a.startsWith("-")),
     yes=flags.includes("-y"),outFlag=flags.find(f=>f.startsWith("-o")&&f.length>2);
   if(!pos.length){
-    log("Usage: 7z <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: current directory)\\n  -y       overwrite existing files instead of skipping them");
+    log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: current directory)\\n  -y       overwrite existing files instead of skipping them");
     return;
   }
   try{
     const{n,bytes}=await readArchive(pos[0]),outParts=outFlag?parsePath(outFlag.slice(2),cwd):[...cwd];
-    log(paint(col.info,"loading 7zip..."));
+    log(paint(col.info,"loading beanzip (7z wasm module)..."));
     const{default:SevenZip}=await import("https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js");
     const z=await SevenZip({print:l=>log(paint(col.dim,clean(l))),printErr:l=>warn(clean(l))}),
       walk=(p,rel=[])=>z.FS.readdir(p).filter(x=>x!=="."&&x!=="..").flatMap(x=>{
