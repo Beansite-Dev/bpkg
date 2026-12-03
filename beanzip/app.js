@@ -1,4 +1,5 @@
-const{mods,cwd}=mbshBridge,{parsePath}=mbshBridge.lib,
+const{mods,dirTree}=mbshBridge,{parsePath}=mbshBridge.lib,
+  cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])])}catch{return[]}})(),
   col={ok:"Green",warn:"Yellow",info:"Cyan",dim:"Gray"},
   paint=(clr,s)=>`\\${clr}${s}\\End`,
   log=m=>mbshBridge.console.log(m),
