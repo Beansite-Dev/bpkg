@@ -34,11 +34,10 @@ const{mods,dirTree}=mbshBridge,{parsePath}=mbshBridge.lib,
     }
     return uuids;
   },
-  toData=b=>{
-    if(!b.includes(0))try{
-      return new TextDecoder("utf-8",{fatal:true}).decode(b);
-    }catch{}
-    return new Blob([b]);
+  mimeOf=t=>({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",bmp:"image/bmp",svg:"image/svg+xml"})[t.toLowerCase()]||"application/octet-stream",
+  toData=(b,type)=>{
+    if(!b.includes(0))try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{}
+    return new Blob([b],{type:mimeOf(type)});
   },
   readArchive=async p=>{
     const parts=parsePath(p,cwd),n=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,n);
