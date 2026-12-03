@@ -34,7 +34,12 @@ const{mods,dirTree}=mbshBridge,{parsePath}=mbshBridge.lib,
     }
     return uuids;
   },
-  mimeOf=t=>({png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",bmp:"image/bmp",svg:"image/svg+xml"})[t.toLowerCase()]||"application/octet-stream",
+  mimes={
+    png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",bmp:"image/bmp",ico:"image/x-icon",svg:"image/svg+xml",
+    mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",mp4:"video/mp4",webm:"video/webm",
+    pdf:"application/pdf",zip:"application/zip",woff:"font/woff",woff2:"font/woff2",ttf:"font/ttf",otf:"font/otf",
+  },
+  mimeOf=t=>mimes[String(t||"").toLowerCase()]||"application/octet-stream",
   toData=(b,type)=>{
     if(!b.includes(0))try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{}
     return new Blob([b],{type:mimeOf(type)});
@@ -80,7 +85,7 @@ const{mods,dirTree}=mbshBridge,{parsePath}=mbshBridge.lib,
         skipped++;
         continue;
       }
-      const data=toData(z.FS.readFile(e.full)),metadata=fileMeta(e.mtime);
+      const data=toData(z.FS.readFile(e.full),type),metadata=fileMeta(e.mtime);
       id?mods.modifyFilesysteObjectAttributes(dir,id,{data,metadata}):mods.createFile(dir,{name,type,data,metadata});
       files++;
     }
