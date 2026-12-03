@@ -1,6 +1,6 @@
 {
   "name":"beanzip",
-  "version":[2,2,20],
+  "version":[2,2,21],
   "bundledFiles":[
     {
       "src":"./app.js",
