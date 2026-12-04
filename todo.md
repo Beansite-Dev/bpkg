@@ -1,3 +1,4 @@
-- Add beanzip
-    - tool is analogous to 7zip
-    - suports .zip and optionally .7z and tarball
+- Add nano
+    - fix setLogs not being defined on imediate startup under mbshBridge
+    - make sure it saves current buffer to a file in root or something
+- Add ncdu
