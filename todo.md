@@ -1,4 +1,5 @@
 - Add nano
+    - make it archive old logs to a cache file and directly overwrite logs with new ui. IT should be possible to handle everything with logformat instead of a react component since shell dimensions will be provided
     - fix setLogs not being defined on imediate startup under mbshBridge
     - make sure it saves current buffer to a file in root or something
 - Add ncdu
