@@ -1,6 +1,7 @@
 {
   "pkgs":[
     "./neofetch/pkg.json",
+    "./nano/pkg.json",
     "./beanzip/pkg.json"
   ]
 }

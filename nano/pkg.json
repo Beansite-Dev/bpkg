@@ -1,0 +1,11 @@
+{
+  "name":"nano",
+  "version":[1,0,0],
+  "bundledFiles":[
+    {
+      "src":"./app.js",
+      "name":"nano.js",
+      "destination":"/bin/"
+    }
+  ]
+}
