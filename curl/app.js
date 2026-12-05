@@ -1,0 +1,77 @@
+const{console:{log},mods,dirTree,lib:{parsePath},signal,args}=mbshBridge;
+const fail=(name,message)=>{
+  const e=new Error(message);
+  e.name=name;
+  throw e;
+};
+let url,method,body,out,user;
+let include=false,head=false,follow=false;
+const headers={};
+const q=[...args];
+while(q.length){
+  const a=q.shift();
+  //expand combined short flags: -sL => -s -L
+  if(/^-[a-zA-Z]{2,}$/.test(a)){q.unshift(...a.slice(1).split("").map(c=>"-"+c));continue}
+  switch(a){
+    case"-X":case"--request":method=q.shift();break;
+    case"-H":case"--header":{
+      const s=q.shift()??"";
+      const c=s.indexOf(":");
+      if(c>0)headers[s.slice(0,c).trim()]=s.slice(c+1).trim();
+    break}
+    case"-d":case"--data":case"--data-raw":body=(body===undefined?"":body+"&")+(q.shift()??"");break;
+    case"-u":case"--user":user=q.shift();break;
+    case"-A":case"--user-agent":headers["User-Agent"]=q.shift()??"";break;
+    case"-o":case"--output":out=q.shift();break;
+    case"-i":case"--include":include=true;break;
+    case"-I":case"--head":head=true;break;
+    case"-L":case"--location":follow=true;break;
+    case"-s":case"--silent":break;
+    default:
+      if(a.startsWith("-"))fail("InvalidArgumentsError",`unknown option: ${a}`);
+      url=a;
+  }
+}
+if(!url)fail("InvalidArgumentsError","usage: curl [-X method] [-H header] [-d data] [-u user:pass] [-A agent] [-iILs] [-o file] url");
+if(!/^[a-z]+:\/\//i.test(url))url=`https://${url}`;
+if(user)headers["Authorization"]=`Basic ${btoa(user)}`;
+if(body!==undefined&&!Object.keys(headers).some(k=>k.toLowerCase()==="content-type"))
+  headers["Content-Type"]="application/x-www-form-urlencoded";
+const finalMethod=head?"HEAD":method??(body!==undefined?"POST":"GET");
+const cwd=mods.getNamesFromUuids(dirTree);
+await getCurl();
+const r=await libcurl.fetch(url,{
+  method:finalMethod,
+  headers,
+  body:head?undefined:body,
+  redirect:follow?"follow":"manual",
+  signal,
+});
+const text=head?"":await r.text();
+const lines=[];
+if(include||head){
+  lines.push(`HTTP ${r.status} ${r.statusText}`.trim());
+  r.headers.forEach((v,k)=>lines.push(`${k}: ${v}`));
+  lines.push("");
+}
+if(out){
+  const path=parsePath(out,cwd);
+  const full=path.at(-1);
+  const i=full.lastIndexOf(".");
+  const[name,type]=i>0?[full.slice(0,i),full.slice(i+1)]:[full,"txt"];
+  mods.createFile(mods.getUuidsFromDirectoryNames(path.slice(0,-1)),{
+    name,
+    type,
+    data:text,
+    metadata:{
+      access:{
+        read:{administrators:true,users:true,guests:false},
+        write:{administrators:true,users:false,guests:false},
+      },
+      date:{created:new Date(),modified:new Date(),accessed:new Date()},
+      originalCreator:"administrator",
+      typeof:{system:false,directory:false,executable:false},
+    },
+  });
+}else lines.push(...text.split("\n"));
+lines.forEach(l=>log(l));

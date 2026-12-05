@@ -2,6 +2,7 @@
   "pkgs":[
     "./neofetch/pkg.json",
     "./nano/pkg.json",
+    "./curl/pkg.json",
     "./beanzip/pkg.json"
   ]
 }
