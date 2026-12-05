@@ -3,3 +3,4 @@
     - fix setLogs not being defined on imediate startup under mbshBridge
     - make sure it saves current buffer to a file in root or something
 - Add ncdu
+- Fix curl issues
