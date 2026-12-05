@@ -1,14 +1,11 @@
 const{console:{log},mods,dirTree,lib:{parsePath},signal,args}=mbshBridge;
-const{libcurl}=await import("https://cdn.jsdelivr.net/npm/libcurl.js@0.7.5/libcurl.js");
+const mod=await import("https://cdn.jsdelivr.net/npm/libcurl.js@0.7.5/libcurl.mjs");
+const libcurl=mod.libcurl??mod.default??globalThis.libcurl;
+if(!libcurl)throw new Error("libcurl failed to load");
 if(!libcurl.ready){
   await libcurl.load_wasm("https://cdn.jsdelivr.net/npm/libcurl.js@0.7.5/libcurl.wasm");
   libcurl.set_websocket("wss://wisp.mercurywork.shop/");
 }
-const fail=(name,message)=>{
-  const e=new Error(message);
-  e.name=name;
-  throw e;
-};
 let url,method,body,out,user;
 let include=false,head=false,follow=false;
 const headers={};
@@ -44,7 +41,6 @@ if(body!==undefined&&!Object.keys(headers).some(k=>k.toLowerCase()==="content-ty
   headers["Content-Type"]="application/x-www-form-urlencoded";
 const finalMethod=head?"HEAD":method??(body!==undefined?"POST":"GET");
 const cwd=mods.getNamesFromUuids(dirTree);
-await getCurl();
 const r=await libcurl.fetch(url,{
   method:finalMethod,
   headers,
