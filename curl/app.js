@@ -1,4 +1,9 @@
 const{console:{log},mods,dirTree,lib:{parsePath},signal,args}=mbshBridge;
+const{libcurl}=await import("https://cdn.jsdelivr.net/npm/libcurl.js@0.7.5/libcurl.js");
+if(!libcurl.ready){
+  await libcurl.load_wasm("https://cdn.jsdelivr.net/npm/libcurl.js@0.7.5/libcurl.wasm");
+  libcurl.set_websocket("wss://wisp.mercurywork.shop/");
+}
 const fail=(name,message)=>{
   const e=new Error(message);
   e.name=name;
