@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>bpkg server</title>
+  <style>
+    body{font-family:sans-serif;max-width:700px;margin:2rem auto;padding:0 1rem}
+    form{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+    li{margin:.5rem 0}
+  </style>
+</head>
+<body>
+  <h1>bpkg packages</h1>
+  <p>Select <code>pkg.json</code> plus every bundled file (e.g. <code>app.js</code>) together.</p>
+  <form id="f">
+    <input name="name" placeholder="package name" required>
+    <input name="files" type="file" multiple required>
+    <button>Upload</button>
+  </form>
+  <p id="msg"></p>
+  <ul id="list"></ul>
+  <script>
+    const $=id=>document.getElementById(id)
+    const load=async()=>{
+      const pkgs=await(await fetch("/api/packages")).json()
+      $("list").replaceChildren(...pkgs.map(p=>{
+        const li=document.createElement("li")
+        li.textContent=`${p.name} v${p.version} (archived: ${p.archived.join(", ")||"none"})`
+        return li
+      }))
+    }
+    $("f").onsubmit=async e=>{
+      e.preventDefault()
+      const r=await fetch("/api/packages/upload",{method:"POST",body:new FormData(e.target)})
+      $("msg").textContent=await r.text()
+      if(r.ok)load()
+    }
+    load()
+  </script>
+</body>
+</html>
