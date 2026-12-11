@@ -1,4 +1,9 @@
 const{setLogs,mods,dirTree,vars,lib:{parsePath},args,keyboardInputBuffer,signal,logs:initialLogs}=mbshBridge;
+//nano redraws the whole screen, so it needs the live log setter (like bpkg checks)
+if(typeof setLogs!=="function"){
+  mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
+  return;
+}
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const msg=(e)=>e instanceof Error?e.message:String(e);
 const splitName=(n)=>{
