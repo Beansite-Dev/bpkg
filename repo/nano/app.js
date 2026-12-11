@@ -1,5 +1,4 @@
 const{setLogs,mods,dirTree,vars,lib:{parsePath},args,keyboardInputBuffer,signal,logs:initialLogs}=mbshBridge;
-//nano redraws the whole screen, so it needs the live log setter (like bpkg checks)
 if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
   return;
@@ -120,14 +119,14 @@ const newline=()=>{
 };
 const handle=(key)=>{
   message="";
-  if(key==="Escape"){
+  if(key==="Ctrl+x"||key==="Escape"){
     if(dirty&&!discard){
       discard=true;
-      message="unsaved changes - Esc again to discard, F2 to save";
+      message="Ctrl+X again discards, Ctrl+S saves";
     }else quit=true;
     return;
   }
-  if(key==="F2"){save();return;}
+  if(key==="Ctrl+s"){save();return;}
   if(key==="ArrowLeft"){cx>0?cx--:cy>0&&(cy--,cx=lines[cy].length);return;}
   if(key==="ArrowRight"){cx<lines[cy].length?cx++:cy<lines.length-1&&(cy++,cx=0);return;}
   if(key==="ArrowUp"){cy>0&&(cy--,cx=Math.min(cx,lines[cy].length));return;}
@@ -152,7 +151,7 @@ const segmentsFor=(line,lineIndex)=>{
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
 const header=()=>bar(`nano 1.2.3   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#012456");
 const footer=()=>[
-  bar(message||"F2 save   Esc exit   arrows move","White","#0b5308"),
+  bar(message||"Ctrl+S save   Ctrl+X exit   arrows move","White","#0b5308"),
   bar(`line ${cy+1}/${lines.length}  col ${cx+1}  ${cols}x${rows}`,"BrightWhite","#3A96DD"),
 ];
 const render=()=>{
