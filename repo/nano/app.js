@@ -149,10 +149,10 @@ const segmentsFor=(line,lineIndex)=>{
   return[{m:before},{m:ch,bg:"#FFCC00",clr:"Black"},...(after?[{m:after}]:[])];
 };
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`nano 1.2.3   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#012456");
+const header=()=>bar(`nano 1.2.3   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
 const footer=()=>[
-  bar(message||"Ctrl+S save   Ctrl+X exit   arrows move","White","#0b5308"),
-  bar(`line ${cy+1}/${lines.length}  col ${cx+1}  ${cols}x${rows}`,"BrightWhite","#3A96DD"),
+  bar(message||"Ctrl+S save   Ctrl+X exit   arrows move","White","#757575"),
+  bar(`line ${cy+1}/${lines.length}  col ${cx+1}  ${cols}x${rows}`,"BrightWhite","#757575"),
 ];
 const render=()=>{
   if(cx<left)left=cx;
