@@ -1,0 +1,11 @@
+{
+  "name":"neofetch",
+  "version":[2,5,1],
+  "bundledFiles":[
+    {
+      "src":"./app.js",
+      "name":"neofetch.js",
+      "destination":"/bin/"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name":"curl",
+  "version":[2,3,16],
+  "bundledFiles":[
+    {
+      "src":"./app.js",
+      "name":"curl.js",
+      "destination":"/bin/"
+    }
+  ]
+}

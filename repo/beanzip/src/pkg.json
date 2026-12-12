@@ -1,0 +1,11 @@
+{
+  "name":"beanzip",
+  "version":[4,5,41],
+  "bundledFiles":[
+    {
+      "src":"./app.js",
+      "name":"beanzip.js",
+      "destination":"/bin/"
+    }
+  ]
+}
