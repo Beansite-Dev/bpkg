@@ -15,6 +15,8 @@ use tower_http::services::ServeDir;
 
 const REPO_DIR: &str = "./repo";
 const MAX_ARCHIVES: usize = 5;
+//these folders never go into an archive: the archive itself and the source copy
+const KEEP_DIRS: [&str; 2] = ["archive", "src"];
 
 #[derive(Serialize, Deserialize)]
 struct PkgList {
@@ -100,13 +102,35 @@ async fn archive_current(pkg_dir: &Path, current: &PkgManifest) -> ApiResult<()>
 
   let mut entries = fs::read_dir(pkg_dir).await.map_err(internal)?;
   while let Some(entry) = entries.next_entry().await.map_err(internal)? {
-    if entry.file_name() == "archive" {
-      continue; // don't move the archive into itself
+    if KEEP_DIRS.contains(&entry.file_name().to_string_lossy().as_ref()) {
+      continue; // don't move the archive into itself, keep src for archive_src
     }
     fs::rename(entry.path(), archive_dir.join(entry.file_name()))
       .await
       .map_err(internal)?;
   }
+  Ok(())
+}
+
+//old sources go to archive/<version>/src so src/pkg.json survives the upload
+async fn archive_src(pkg_dir: &Path, current: &PkgManifest) -> ApiResult<()> {
+  let src_dir = pkg_dir.join("src");
+  if !src_dir.is_dir() {
+    return Ok(());
+  }
+  let archive_src_dir = pkg_dir
+    .join("archive")
+    .join(version_string(&current.version))
+    .join("src");
+  fs::create_dir_all(&archive_src_dir).await.map_err(internal)?;
+
+  let mut entries = fs::read_dir(&src_dir).await.map_err(internal)?;
+  while let Some(entry) = entries.next_entry().await.map_err(internal)? {
+    fs::rename(entry.path(), archive_src_dir.join(entry.file_name()))
+      .await
+      .map_err(internal)?;
+  }
+  let _ = fs::remove_dir(&src_dir).await; // gone already if it was empty
   Ok(())
 }
 
@@ -203,12 +227,19 @@ async fn upload_package(mut multipart: Multipart) -> ApiResult<String> {
       ));
     }
     archive_current(&pkg_dir, &current).await?;
+    archive_src(&pkg_dir, &current).await?;
   } else {
     fs::create_dir_all(&pkg_dir).await.map_err(internal)?;
   }
 
+  let src_dir = pkg_dir.join("src");
+  fs::create_dir_all(&src_dir).await.map_err(internal)?;
   for (filename, bytes) in &files {
     fs::write(pkg_dir.join(filename), bytes)
+      .await
+      .map_err(internal)?;
+    // keep src a copy of the current files, pkg.json included
+    fs::write(src_dir.join(filename), bytes)
       .await
       .map_err(internal)?;
   }

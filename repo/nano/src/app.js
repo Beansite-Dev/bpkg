@@ -122,11 +122,11 @@ const handle=(key)=>{
   if(key==="Ctrl+x"||key==="Escape"){
     if(dirty&&!discard){
       discard=true;
-      message="Ctrl+X again discards, Ctrl+S saves";
+      message="Ctrl+X again discards, Ctrl+O saves";
     }else quit=true;
     return;
   }
-  if(key==="Ctrl+s"){save();return;}
+  if(key==="Ctrl+o"){save();return;}
   if(key==="ArrowLeft"){cx>0?cx--:cy>0&&(cy--,cx=lines[cy].length);return;}
   if(key==="ArrowRight"){cx<lines[cy].length?cx++:cy<lines.length-1&&(cy++,cx=0);return;}
   if(key==="ArrowUp"){cy>0&&(cy--,cx=Math.min(cx,lines[cy].length));return;}
@@ -149,7 +149,7 @@ const segmentsFor=(line,lineIndex)=>{
   return[{m:before},{m:ch,bg:"#FFCC00",clr:"Black"},...(after?[{m:after}]:[])];
 };
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`nano 1.2.3   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
+const header=()=>bar(`nano 2.10.73   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
 const footer=()=>[
   bar(message||"Ctrl+S save   Ctrl+X exit   arrows move","White","#757575"),
   bar(`line ${cy+1}/${lines.length}  col ${cx+1}  ${cols}x${rows}`,"BrightWhite","#757575"),
