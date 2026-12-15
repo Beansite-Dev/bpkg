@@ -256,12 +256,14 @@ async fn upload_package(mut multipart: Multipart) -> ApiResult<String> {
 
 #[tokio::main]
 async fn main() {
+  let site = ServeDir::new("static").fallback(ServeDir::new(REPO_DIR));
+
   let app = Router::new()
     .route("/api/packages", get(list_packages))
     .route("/api/packages/upload", post(upload_package))
     .layer(DefaultBodyLimit::max(50 * 1024 * 1024)) // 50 MB
-    .nest_service("/repo", ServeDir::new(REPO_DIR)) // so clients can fetch pkglist.json etc.
-    .fallback_service(ServeDir::new("static"));
+    .nest_service("/repo", ServeDir::new(REPO_DIR)) // keep the prefixed mount working
+    .fallback_service(site);
 
   let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
     .await
