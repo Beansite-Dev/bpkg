@@ -11,7 +11,7 @@ use std::{
   path::{Path, PathBuf},
 };
 use tokio::fs;
-use tower_http::services::ServeDir;
+use tower_http::{cors::CorsLayer,services::ServeDir};
 
 const REPO_DIR: &str = "./repo";
 const MAX_ARCHIVES: usize = 5;
@@ -254,6 +254,8 @@ async fn upload_package(mut multipart: Multipart) -> ApiResult<String> {
 }
 
 
+// use tower_http::{cors::CorsLayer, services::ServeDir};
+
 #[tokio::main]
 async fn main() {
   let site = ServeDir::new("static").fallback(ServeDir::new(REPO_DIR));
@@ -262,8 +264,9 @@ async fn main() {
     .route("/api/packages", get(list_packages))
     .route("/api/packages/upload", post(upload_package))
     .layer(DefaultBodyLimit::max(50 * 1024 * 1024)) // 50 MB
-    .nest_service("/repo", ServeDir::new(REPO_DIR)) // keep the prefixed mount working
-    .fallback_service(site);
+    .nest_service("/repo", ServeDir::new(REPO_DIR))
+    .fallback_service(site)
+    .layer(CorsLayer::permissive()); //must come last, layers only wrap routes/fallbacks added before them
 
   let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
     .await
