@@ -151,7 +151,7 @@ const segmentsFor=(line,lineIndex)=>{
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
 const header=()=>bar(`nano 2.10.73   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
 const footer=()=>[
-  bar(message||"Ctrl+S save   Ctrl+X exit   arrows move","White","#757575"),
+  bar(message||"Ctrl+O save   Ctrl+X exit   arrows move","White","#757575"),
   bar(`line ${cy+1}/${lines.length}  col ${cx+1}  ${cols}x${rows}`,"BrightWhite","#757575"),
 ];
 const render=()=>{
