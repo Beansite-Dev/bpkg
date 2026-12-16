@@ -3,32 +3,69 @@
 <head>
   <meta charset="utf-8">
   <title>bpkg server</title>
-  <style>
-    body{font-family:sans-serif;max-width:700px;margin:2rem auto;padding:0 1rem}
-    form{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
-    li{margin:.5rem 0}
-  </style>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <h1>bpkg packages</h1>
   <p>Select <code>pkg.json</code> plus every bundled file (e.g. <code>app.js</code>) together.</p>
-  <form id="f">
+  <form id="f" class="nav">
     <input name="name" placeholder="package name" required>
-    <input name="files" type="file" multiple required>
+    <input id="files" name="files" type="file" multiple required hidden>
+    <button type="button" id="pick">Choose Files</button>
     <button>Upload</button>
   </form>
+  <div id="fileList" class="shell files"><div class="logMessage">(no file chosen)</div></div>
   <p id="msg"></p>
-  <ul id="list"></ul>
+  <div class="browser">
+    <table>
+      <thead>
+        <tr>
+          <th>name</th>
+          <th>version</th>
+          <th>archived</th>
+          <th>src version</th>
+          <th>upload</th>
+        </tr>
+      </thead>
+      <tbody id="list"></tbody>
+    </table>
+  </div>
   <script>
     const $=id=>document.getElementById(id)
     const load=async()=>{
-      const pkgs=await(await fetch("/api/packages")).json()
-      $("list").replaceChildren(...pkgs.map(p=>{
-        const li=document.createElement("li")
-        li.textContent=`${p.name} v${p.version} (archived: ${p.archived.join(", ")||"none"})`
-        return li
+      const [pkgs,srcs]=await Promise.all([
+        fetch("/api/packages").then(r=>r.json()),
+        fetch("/api/packages/src").then(r=>r.json()),
+      ])
+      const srcByName=Object.fromEntries(srcs.map(s=>[s.name,s]))
+      const rows=[...pkgs.map(p=>({name:p.name,version:p.version,archived:p.archived.join(", ")||"none"})),...srcs.filter(s=>!pkgs.some(p=>p.name===s.name)).map(s=>({name:s.name,version:"none",archived:"none"}))]
+      $("list").replaceChildren(...rows.map(p=>{
+        const tr=document.createElement("tr")
+        tr.className="child"
+        const s=srcByName[p.name]
+        for(const text of [p.name,p.version,p.archived,s?s.src:""]) tr.append(Object.assign(document.createElement("td"),{textContent:text}))
+        const td=document.createElement("td")
+        if(s&&s.newer){
+          const b=document.createElement("button")
+          b.textContent="Upload src"
+          b.onclick=async()=>{
+            const r=await fetch("/api/packages/src/upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:s.name})})
+            $("msg").textContent=await r.text()
+            load()
+          }
+          td.append(b)
+        }
+        tr.append(td)
+        return tr
       }))
     }
+    const files=$("files")
+    const showFiles=()=>{
+      const names=[...files.files].map(f=>f.name)
+      $("fileList").replaceChildren(...(names.length?names:["(no file chosen)"]).map(n=>Object.assign(document.createElement("div"),{className:"logMessage",textContent:n})))
+    }
+    $("pick").onclick=()=>files.click()
+    files.onchange=showFiles
     $("f").onsubmit=async e=>{
       e.preventDefault()
       const r=await fetch("/api/packages/upload",{method:"POST",body:new FormData(e.target)})

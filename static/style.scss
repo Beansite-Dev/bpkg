@@ -1,0 +1,323 @@
+body {
+  background: #151515;
+  color: #fff;
+  font-family: monospace !important;
+  white-space: pre-wrap;
+  &,*{box-sizing: border-box;}
+  hr {
+    border: none;
+    border-bottom: 1px solid #909090;
+  }
+  button {
+    border-radius: none;
+    background: transparent;
+    padding: .25rem 1rem;
+    margin: .125rem;
+    border: 1px solid #909090;
+    color: #fff;
+    font-size: .75rem;
+    cursor: pointer;
+    font-family: monospace;
+    &.active {
+      background: #fff;
+      color: #151515;
+      border: #151515 2px solid;
+      outline: 1px solid #fff;
+    }
+  }
+}
+.openFile {
+  height: 20rem;
+  resize: none;
+  width: 35rem;
+  .token.operator,.token.entity,.token.url{background:none!important}
+  max-width: 100vw;
+  max-height: 100vh;
+  display: block;
+  border: 1px solid #909090;
+  overflow: auto;
+  padding: 2px;
+  textarea {
+    height: 15rem !important;
+  }
+}
+.nav {
+  width: 100%;
+  height: 2rem;
+  display: flex;
+  background: #fff;
+  color: #151515;
+  justify-content: flex-start;
+  align-items: center;
+  flex-direction: row;
+  font-size: .65rem;
+  padding: 0 .25rem;
+  gap: .25rem;
+  button {
+    color: #151515 !important;
+    border: 1px solid #151515;
+    font-size: .65rem;
+  }
+}
+.pathDisplay {
+  height: 1.5rem;
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex-direction: row;
+  font-size: .875rem;
+  padding: 0 .25rem;
+  gap: 0;
+  border: 1px solid #909090;
+  background: #151515;
+  color: #fff;
+  font-family: monospace;
+  position: relative;
+  .pathEntry {
+    height: 1rem;
+    padding: 0 .5rem;
+    width: fit-content !important;
+    border: none !important;
+  }
+  .pathEntryInput {
+    position: absolute;
+    z-index: 9;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    height: 100%;
+    width: 100%;
+    background: white;
+    border: none;
+    color: #101010;
+    outline: none;  
+  }
+}
+.pathEntry:hover{
+  transition:0.15s;
+  background: #ffffff;
+  color: #151515;
+}
+.hrv {
+  height: calc(100% - .5rem);
+  width: 0px;
+  border: none;
+  border-left: 1px solid #909090;
+  opacity: .75;
+}
+.browser {
+  height: 15rem;
+  width: 35rem;
+  max-width: 100vw;
+  max-height: 100vh;
+  display: block;
+  border: 1px solid #909090;
+  overflow: auto;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  .child {
+    width: 100%;
+    height: 2rem;
+    border: 1px solid #909090;
+    display: flex !important;
+    justify-content: flex-start;
+    align-items: center;
+    flex-direction: row;
+    font-size: .65rem;
+    padding: 0 .25rem;
+    gap: .25rem;
+    cursor: pointer;
+    transition: .15s;
+    button {
+      font-size: .5rem;
+      background: #151515;
+      transition: .15s;
+      &:hover {
+        background: #fff;
+        color: #151515;
+      }
+      &:active{
+        border: #151515 2px solid;
+        outline: 1px solid #fff;
+      }
+    }
+    &:hover {
+      background: #fff;
+      color: #151515;
+      border: #151515 1px solid;
+    }
+    &:active {
+      border: #151515 2px solid;
+      outline: 1px solid #fff;
+    }
+  }
+}
+.shell {
+  height: 25rem;
+  width: 35rem;
+  max-width: 100vw;
+  max-height: 100vh;
+  display: block;
+  border: 1px solid #909090;
+  overflow: auto;
+  text-wrap: break-word;
+  display: block;
+  white-space: pre-wrap;
+  gap: 2px;
+  padding: 2px;
+  .logMessage{
+    font-family: monospace;
+  }
+  &,*,* *{flex: 0;}
+}
+textarea {
+  width: 100% !important;
+  flex-grow: 1 !important;
+  min-height: .75rem;
+  height: auto;
+  overflow: hidden;
+  line-height: 1;
+  overflow-y: auto;
+  background: #151515;
+  border: none !important;
+  color: #fff;
+  outline: none;
+  font-family: monospace;
+  font-size: .75rem;
+  resize: none;
+}
+.shellInputWrapper {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  flex-direction: row;
+}
+.WinHost {
+  height: 25rem;
+  width: 35rem;
+  max-width: 100vw;
+  max-height: 100vh;
+  display: block;
+  border: 1px solid #909090;
+  overflow: auto;
+  text-wrap: break-word;
+  display: block;
+  white-space: pre-wrap;
+  gap: 2px;
+  padding: 2px;
+  .winWrapper {
+    height: calc(100% - 2rem - 2px);
+    margin-top: 2px;
+    width: 100%;
+    position: relative;
+    // background: pink;
+  }
+}
+h1 {
+  font-size: 1rem;
+  margin: .25rem 0;
+}
+p {
+  margin: .25rem 0 .5rem;
+}
+#msg {
+  margin: .25rem 0;
+}
+#msg:empty {
+  display: none;
+}
+.nav {
+  width: 35rem;
+  max-width: 100%;
+}
+.nav input {
+  background: #fff;
+  color: #151515;
+  border: 1px solid #909090;
+  font-family: monospace;
+  font-size: .65rem;
+  height: 1.5rem;
+  padding: 0 .25rem;
+  min-width: 0;
+}
+.browser table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 2px;
+}
+.browser thead, .browser tbody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+.browser thead tr {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  border: 1px solid #909090;
+  background: #fff;
+  color: #151515;
+  font-size: .75rem;
+  padding: 0 .25rem;
+  font-weight: bold;
+}
+.browser th, .browser td {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: left;
+  font-weight: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.browser {
+  max-width: 100%;
+}
+.browser th {
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.browser th:nth-child(1), .browser td:nth-child(1) {
+  flex: 0 0 16%;
+}
+.browser th:nth-child(2), .browser td:nth-child(2) {
+  flex: 0 0 14%;
+}
+.browser th:nth-child(3), .browser td:nth-child(3) {
+  flex: 0 0 36%;
+}
+.browser th:nth-child(4), .browser td:nth-child(4) {
+  flex: 0 0 16%;
+}
+.browser th:nth-child(5), .browser td:nth-child(5) {
+  flex: 0 0 18%;
+}
+.nav input[type=file] {
+  display: none;
+}
+.shell.files {
+  width: 35rem;
+  max-width: 100%;
+  height: 4.5rem;
+  margin: 0;
+  font-size: .75rem;
+}
+body {
+  white-space: normal;
+}
+.browser {
+  margin-top: .25rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.browser::-webkit-scrollbar {
+  display: none;
+}

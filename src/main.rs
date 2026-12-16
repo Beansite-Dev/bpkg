@@ -36,6 +36,20 @@ struct PkgInfo {
   archived: Vec<String>,
 }
 
+#[derive(Deserialize)]
+struct SrcUpload {
+  name: String,
+}
+
+#[derive(Serialize)]
+struct SrcPkgInfo {
+  name: String,
+  current: Option<String>,
+  src: String,
+  newer: bool,
+  files: Vec<String>,
+}
+
 type ApiError = (StatusCode, String);
 type ApiResult<T> = Result<T, ApiError>;
 
@@ -53,6 +67,19 @@ fn version_string(v: &[u32]) -> String {
 
 fn parse_version(s: &str) -> Vec<u32> {
   s.split('.').filter_map(|part| part.parse().ok()).collect()
+}
+
+// compare like 1.2.0 vs 1.2, missing parts count as 0
+fn version_newer(a: &[u32], b: &[u32]) -> bool {
+  let len = a.len().max(b.len());
+  for i in 0..len {
+    let x = a.get(i).copied().unwrap_or(0);
+    let y = b.get(i).copied().unwrap_or(0);
+    if x != y {
+      return x > y;
+    }
+  }
+  false
 }
 
 fn valid_package_name(name: &str) -> bool {
@@ -186,6 +213,132 @@ async fn list_packages() -> ApiResult<Json<Vec<PkgInfo>>> {
   Ok(Json(out))
 }
 
+async fn src_files(src_dir: &Path) -> Vec<(String, Vec<u8>)> {
+  let Ok(mut entries) = fs::read_dir(src_dir).await else {
+    return Vec::new();
+  };
+  let mut out = Vec::new();
+  while let Ok(Some(entry)) = entries.next_entry().await {
+    let ok_type = entry.file_type().await.map(|t| t.is_file()).unwrap_or(false);
+    if !ok_type {
+      continue;
+    }
+    let name = entry.file_name().to_string_lossy().to_string();
+    if safe_filename(&name).is_none() {
+      continue;
+    }
+    if let Ok(bytes) = fs::read(entry.path()).await {
+      out.push((name, bytes));
+    }
+  }
+  out.sort_by(|a, b| a.0.cmp(&b.0));
+  out
+}
+
+async fn list_src_packages() -> ApiResult<Json<Vec<SrcPkgInfo>>> {
+  let mut out = Vec::new();
+  let Ok(mut entries) = fs::read_dir(REPO_DIR).await else {
+    return Ok(Json(out));
+  };
+  while let Ok(Some(entry)) = entries.next_entry().await {
+    if !entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
+      continue;
+    }
+    let name = entry.file_name().to_string_lossy().to_string();
+    let pkg_dir = entry.path();
+    let src_dir = pkg_dir.join("src");
+    let Ok(src_manifest) = read_manifest(&src_dir).await else {
+      continue; // no usable src/pkg.json
+    };
+    let current = read_manifest(&pkg_dir).await.ok();
+    let newer = match &current {
+      Some(c) => version_newer(&src_manifest.version, &c.version),
+      None => true,
+    };
+    let files = src_files(&src_dir).await.into_iter().map(|(n, _)| n).collect();
+    out.push(SrcPkgInfo {
+      name,
+      current: current.map(|c| version_string(&c.version)),
+      src: version_string(&src_manifest.version),
+      newer,
+      files,
+    });
+  }
+  out.sort_by(|a, b| a.name.cmp(&b.name));
+  Ok(Json(out))
+}
+
+async fn install_package(
+  name: &str,
+  files: &[(String, Vec<u8>)],
+  new_manifest: &PkgManifest,
+) -> ApiResult<()> {
+  let pkg_dir = PathBuf::from(REPO_DIR).join(name);
+  // a dir with only src and no pkg.json is still a new package
+  if pkg_dir.join("pkg.json").exists() {
+    let current = read_manifest(&pkg_dir).await?;
+    if current.version == new_manifest.version {
+      return Err((
+        StatusCode::CONFLICT,
+        format!("version {} already exists", version_string(&current.version)),
+      ));
+    }
+    archive_current(&pkg_dir, &current).await?;
+    archive_src(&pkg_dir, &current).await?;
+  } else {
+    fs::create_dir_all(&pkg_dir).await.map_err(internal)?;
+  }
+
+  let src_dir = pkg_dir.join("src");
+  fs::create_dir_all(&src_dir).await.map_err(internal)?;
+  for (filename, bytes) in files {
+    fs::write(pkg_dir.join(filename), bytes)
+      .await
+      .map_err(internal)?;
+    // keep src a copy of the current files, pkg.json included
+    fs::write(src_dir.join(filename), bytes)
+      .await
+      .map_err(internal)?;
+  }
+  prune_archive(&pkg_dir).await?;
+  register_in_pkglist(name).await?;
+  Ok(())
+}
+
+async fn upload_src(Json(body): Json<SrcUpload>) -> ApiResult<String> {
+  if !valid_package_name(&body.name) {
+    return Err(bad_request("invalid package name"));
+  }
+  let pkg_dir = PathBuf::from(REPO_DIR).join(&body.name);
+  let files = src_files(&pkg_dir.join("src")).await;
+  let manifest_bytes = files
+    .iter()
+    .find(|(n, _)| n == "pkg.json")
+    .map(|(_, bytes)| bytes)
+    .ok_or_else(|| bad_request("src/pkg.json is required"))?;
+  let manifest: PkgManifest = serde_json::from_slice(manifest_bytes).map_err(bad_request)?;
+
+  if let Ok(current) = read_manifest(&pkg_dir).await {
+    if !version_newer(&manifest.version, &current.version) {
+      return Err((
+        StatusCode::CONFLICT,
+        format!(
+          "src version {} is not newer than current {}",
+          version_string(&manifest.version),
+          version_string(&current.version)
+        ),
+      ));
+    }
+  }
+
+  install_package(&body.name, &files, &manifest).await?;
+  Ok(format!(
+    "Uploaded {} {}",
+    body.name,
+    version_string(&manifest.version)
+  ))
+}
+
 async fn upload_package(mut multipart: Multipart) -> ApiResult<String> {
   let mut name = String::new();
   let mut files: Vec<(String, Vec<u8>)> = Vec::new();
@@ -217,35 +370,7 @@ async fn upload_package(mut multipart: Multipart) -> ApiResult<String> {
     return Err(bad_request("name does not match pkg.json"));
   }
 
-  let pkg_dir = PathBuf::from(REPO_DIR).join(&name);
-  if pkg_dir.exists() {
-    let current = read_manifest(&pkg_dir).await?;
-    if current.version == new_manifest.version {
-      return Err((
-        StatusCode::CONFLICT,
-        format!("version {} already exists", version_string(&current.version)),
-      ));
-    }
-    archive_current(&pkg_dir, &current).await?;
-    archive_src(&pkg_dir, &current).await?;
-  } else {
-    fs::create_dir_all(&pkg_dir).await.map_err(internal)?;
-  }
-
-  let src_dir = pkg_dir.join("src");
-  fs::create_dir_all(&src_dir).await.map_err(internal)?;
-  for (filename, bytes) in &files {
-    fs::write(pkg_dir.join(filename), bytes)
-      .await
-      .map_err(internal)?;
-    // keep src a copy of the current files, pkg.json included
-    fs::write(src_dir.join(filename), bytes)
-      .await
-      .map_err(internal)?;
-  }
-  prune_archive(&pkg_dir).await?;
-  register_in_pkglist(&name).await?;
-
+  install_package(&name, &files, &new_manifest).await?;
   Ok(format!(
     "Uploaded {} {}",
     name,
@@ -263,6 +388,8 @@ async fn main() {
   let app = Router::new()
     .route("/api/packages", get(list_packages))
     .route("/api/packages/upload", post(upload_package))
+    .route("/api/packages/src", get(list_src_packages))
+    .route("/api/packages/src/upload", post(upload_src))
     .layer(DefaultBodyLimit::max(50 * 1024 * 1024)) // 50 MB
     .nest_service("/repo", ServeDir::new(REPO_DIR))
     .fallback_service(site)
