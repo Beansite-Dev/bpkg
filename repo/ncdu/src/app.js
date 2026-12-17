@@ -53,7 +53,7 @@ const draw=(screen)=>setLogs([...base,...screen.flatMap((segs,i)=>[
   ...(i<screen.length-1?[{t:"nl"}]:[]),
 ]),...handleBase]);
 const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[];}})();
-let path=[],entries=[],dirTotal=0,used=0,cursor=0,top=0,message="",quit=false;
+let path=[],entries=[],list=[],dirTotal=0,used=0,cursor=0,top=0,message="",quit=false;
 const history=[];
 try{
   path=args[1]?parsePath(args[1],cwd):[...cwd];
@@ -72,7 +72,8 @@ const load=()=>{
   })).sort((a,b)=>b.size-a.size||a.name.localeCompare(b.name));
   dirTotal=entries.reduce((a,x)=>a+x.size,0);
   used=sizeOf(mods.getFileSystem());
-  cursor=clamp(cursor,0,Math.max(0,entries.length-1));
+  list=path.length?[{parent:true,name:"../",dir:true,size:0},...entries]:[...entries];
+  cursor=clamp(cursor,0,Math.max(0,list.length-1));
 };
 const goParent=()=>{
   if(!path.length){message="already at root";return;}
@@ -83,8 +84,9 @@ const goParent=()=>{
   load();
 };
 const enter=()=>{
-  const cur=entries[cursor];
+  const cur=list[cursor];
   if(!cur)return;
+  if(cur.parent){message="";goParent();return;}
   if(!cur.dir){message=`${cur.name} is not a directory`;return;}
   history.push(cursor);
   path=[...path,cur.e.name];
@@ -100,19 +102,19 @@ const handle=(key)=>{
     return;
   }
   if(key==="ArrowDown"||key==="j"){
-    if(cursor<entries.length-1){cursor++;message="";}
+    if(cursor<list.length-1){cursor++;message="";}
     return;
   }
   if(key==="PageUp"){cursor=Math.max(0,cursor-bodyRows);message="";return;}
-  if(key==="PageDown"){cursor=Math.min(Math.max(0,entries.length-1),cursor+bodyRows);message="";return;}
+  if(key==="PageDown"){cursor=Math.min(Math.max(0,list.length-1),cursor+bodyRows);message="";return;}
   if(key==="Home"){cursor=0;message="";return;}
-  if(key==="End"){cursor=Math.max(0,entries.length-1);message="";return;}
+  if(key==="End"){cursor=Math.max(0,list.length-1);message="";return;}
   if(key==="Enter"||key==="ArrowRight"||key==="l"){message="";enter();return;}
   if(key==="ArrowLeft"||key==="Backspace"||key==="h"){message="";goParent();return;}
   if(key==="r"){message="";load();return;}
 };
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`ncdu 1.3.12   ${pathLabel()}`,"BrightWhite","#009080");
+const header=()=>bar(`ncdu 1.4.18   ${pathLabel()}`,"BrightWhite","#009080");
 const footer=()=>bar(message||"Arrows move   Enter open   Backspace up   r refresh   Ctrl+X exit","White","#009080");
 const status=()=>{
   const pct=maxStorage>0?Math.round((used/maxStorage)*100):100;
@@ -138,15 +140,26 @@ const bodyLine=(entry,selected,pctBase)=>{
   if(selected&&len<cols)segs.push({m:" ".repeat(cols-len),...sel});
   return segs;
 };
+const parentLine=(selected)=>{
+  const offset=" ".repeat(11+barW+7);
+  const sel=selected?{clr:"Black",bg:"White"}:{};
+  const segs=[
+    {m:offset,...sel},
+    {m:"../",...(selected?sel:{clr:"Cyan",bold:true})},
+  ];
+  const len=offset.length+3;
+  if(selected&&len<cols)segs.push({m:" ".repeat(cols-len),...sel});
+  return segs;
+};
 const render=()=>{
   if(cursor<top)top=cursor;
   if(cursor>=top+bodyRows)top=cursor-bodyRows+1;
-  top=clamp(top,0,Math.max(0,entries.length-bodyRows));
+  top=clamp(top,0,Math.max(0,list.length-bodyRows));
   const body=[];
   for(let r=0;r<bodyRows;r++){
     const i=top+r;
-    if(i<entries.length)body.push(bodyLine(entries[i],i===cursor,dirTotal));
-    else body.push([{m:r===0&&!entries.length?"(empty)":"",clr:"Gray"}]);
+    if(i<list.length)body.push(list[i].parent?parentLine(i===cursor):bodyLine(list[i],i===cursor,dirTotal));
+    else body.push([{m:r===0&&!list.length?"(empty)":"",clr:"Gray"}]);
   }
   draw([header(),...body,footer(),status()]);
 };
