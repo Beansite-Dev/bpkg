@@ -65,8 +65,7 @@ try{
 const pathLabel=()=>"/"+path.join("/");
 const load=()=>{
   const dir=mods.getDirectoryContents(mods.getUuidsFromDirectoryNames(path));
-  entries=Object.values(dir.data).map(e=>({
-    e,
+  entries=Object.values(dir.data).map(e=>({e,
     dir:!!e.metadata.typeof.directory,
     name:labelOf(e),
     size:sizeOf(e),
@@ -113,11 +112,11 @@ const handle=(key)=>{
   if(key==="r"){message="";load();return;}
 };
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`ncdu 1.0.0   ${pathLabel()}`,"BrightWhite","#757575");
-const footer=()=>bar(message||"Arrows move   Enter open   Backspace up   r refresh   Ctrl+X exit","White","#757575");
+const header=()=>bar(`ncdu 1.3.12   ${pathLabel()}`,"BrightWhite","#009080");
+const footer=()=>bar(message||"Arrows move   Enter open   Backspace up   r refresh   Ctrl+X exit","White","#009080");
 const status=()=>{
   const pct=maxStorage>0?Math.round((used/maxStorage)*100):100;
-  return bar(`storage ${fmtSize(used)} / ${fmtSize(maxStorage)} (${pct}%)   dir ${fmtSize(dirTotal)}   ${entries.length} item${entries.length===1?"":"s"}`,pct>100?"BrightRed":"BrightWhite","#757575");
+  return bar(`storage ${fmtSize(used)} / ${fmtSize(maxStorage)} (${pct}%)   dir ${fmtSize(dirTotal)}   ${entries.length} item${entries.length===1?"":"s"}`,pct>100?"BrightRed":"BrightWhite","#009080");
 };
 const bodyLine=(entry,selected,pctBase)=>{
   const share=pctBase>0?entry.size/pctBase:0;

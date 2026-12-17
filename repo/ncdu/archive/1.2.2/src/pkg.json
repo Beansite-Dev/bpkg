@@ -1,0 +1,11 @@
+{
+  "name":"ncdu",
+  "version":[1,3,12],
+  "bundledFiles":[
+    {
+      "src":"./app.js",
+      "name":"ncdu.js",
+      "destination":"/bin/"
+    }
+  ]
+}
