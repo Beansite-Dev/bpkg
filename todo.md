@@ -1,0 +1,2 @@
+- add git
+- add python
