@@ -1,16 +1,465 @@
 {
-  "name":"beanzip",
-  "version":[4,5,42],
-  "bundledFiles":[
+  "name": "beanzip",
+  "version": [
+    4,
+    6,
+    0
+  ],
+  "bundledFiles": [
     {
-      "src":"./app.js",
-      "name":"beanzip.js",
-      "destination":"/bin/"
+      "src": "./app.js",
+      "name": "beanzip.js",
+      "destination": "/bin/"
     },
     {
-      "src":"./7z.handler",
-      "name":"7z.handler",
-      "destination":"/.config/fileHandlers/"
+      "src": "./7z.handler",
+      "name": "7z.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./a.handler",
+      "name": "a.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./apfs.handler",
+      "name": "apfs.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./apm.handler",
+      "name": "apm.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ar.handler",
+      "name": "ar.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./arj.handler",
+      "name": "arj.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./b64.handler",
+      "name": "b64.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./bz2.handler",
+      "name": "bz2.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./bzip2.handler",
+      "name": "bzip2.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./cab.handler",
+      "name": "cab.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./chi.handler",
+      "name": "chi.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./chm.handler",
+      "name": "chm.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./chq.handler",
+      "name": "chq.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./chw.handler",
+      "name": "chw.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./cpio.handler",
+      "name": "cpio.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./cramfs.handler",
+      "name": "cramfs.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./deb.handler",
+      "name": "deb.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./dmg.handler",
+      "name": "dmg.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./doc.handler",
+      "name": "doc.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./docx.handler",
+      "name": "docx.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./epub.handler",
+      "name": "epub.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./esd.handler",
+      "name": "esd.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ext.handler",
+      "name": "ext.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ext2.handler",
+      "name": "ext2.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ext3.handler",
+      "name": "ext3.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ext4.handler",
+      "name": "ext4.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./fat.handler",
+      "name": "fat.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./gz.handler",
+      "name": "gz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./gzip.handler",
+      "name": "gzip.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hfs.handler",
+      "name": "hfs.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hfsx.handler",
+      "name": "hfsx.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hxi.handler",
+      "name": "hxi.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hxq.handler",
+      "name": "hxq.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hxr.handler",
+      "name": "hxr.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hxs.handler",
+      "name": "hxs.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./hxw.handler",
+      "name": "hxw.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ihex.handler",
+      "name": "ihex.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./img.handler",
+      "name": "img.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./iso.handler",
+      "name": "iso.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./jar.handler",
+      "name": "jar.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./lha.handler",
+      "name": "lha.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./lib.handler",
+      "name": "lib.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./lit.handler",
+      "name": "lit.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./lzh.handler",
+      "name": "lzh.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./lzma.handler",
+      "name": "lzma.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./mbr.handler",
+      "name": "mbr.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./msi.handler",
+      "name": "msi.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./mslz.handler",
+      "name": "mslz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./msp.handler",
+      "name": "msp.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./mub.handler",
+      "name": "mub.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./nsis.handler",
+      "name": "nsis.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ntfs.handler",
+      "name": "ntfs.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ods.handler",
+      "name": "ods.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./odt.handler",
+      "name": "odt.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./pkg.handler",
+      "name": "pkg.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ppmd.handler",
+      "name": "ppmd.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./ppt.handler",
+      "name": "ppt.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./qcow.handler",
+      "name": "qcow.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./qcow2.handler",
+      "name": "qcow2.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./qcow2c.handler",
+      "name": "qcow2c.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./r00.handler",
+      "name": "r00.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./rar.handler",
+      "name": "rar.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./rpm.handler",
+      "name": "rpm.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./scap.handler",
+      "name": "scap.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./squashfs.handler",
+      "name": "squashfs.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./swm.handler",
+      "name": "swm.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./tar.handler",
+      "name": "tar.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./taz.handler",
+      "name": "taz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./tbz.handler",
+      "name": "tbz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./tbz2.handler",
+      "name": "tbz2.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./tgz.handler",
+      "name": "tgz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./txz.handler",
+      "name": "txz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./tzst.handler",
+      "name": "tzst.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./udeb.handler",
+      "name": "udeb.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./udf.handler",
+      "name": "udf.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./uefif.handler",
+      "name": "uefif.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./vdi.handler",
+      "name": "vdi.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./vhd.handler",
+      "name": "vhd.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./vhdx.handler",
+      "name": "vhdx.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./vmdk.handler",
+      "name": "vmdk.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./wim.handler",
+      "name": "wim.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./xar.handler",
+      "name": "xar.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./xls.handler",
+      "name": "xls.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./xlsx.handler",
+      "name": "xlsx.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./xpi.handler",
+      "name": "xpi.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./xz.handler",
+      "name": "xz.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./z.handler",
+      "name": "z.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./zip.handler",
+      "name": "zip.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./zipx.handler",
+      "name": "zipx.handler",
+      "destination": "/.config/fileHandlers/"
+    },
+    {
+      "src": "./zst.handler",
+      "name": "zst.handler",
+      "destination": "/.config/fileHandlers/"
     }
   ]
 }
