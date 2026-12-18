@@ -1,11 +1,16 @@
 {
   "name":"beanzip",
-  "version":[4,5,41],
+  "version":[4,5,42],
   "bundledFiles":[
     {
       "src":"./app.js",
       "name":"beanzip.js",
       "destination":"/bin/"
+    },
+    {
+      "src":"./7z.handler",
+      "name":"7z.handler",
+      "destination":"/.config/fileHandlers/"
     }
   ]
 }
