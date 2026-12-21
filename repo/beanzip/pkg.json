@@ -14,452 +14,452 @@
     {
       "src": "./7z.handler",
       "name": "7z.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./a.handler",
       "name": "a.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./apfs.handler",
       "name": "apfs.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./apm.handler",
       "name": "apm.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ar.handler",
       "name": "ar.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./arj.handler",
       "name": "arj.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./b64.handler",
       "name": "b64.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./bz2.handler",
       "name": "bz2.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./bzip2.handler",
       "name": "bzip2.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./cab.handler",
       "name": "cab.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./chi.handler",
       "name": "chi.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./chm.handler",
       "name": "chm.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./chq.handler",
       "name": "chq.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./chw.handler",
       "name": "chw.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./cpio.handler",
       "name": "cpio.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./cramfs.handler",
       "name": "cramfs.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./deb.handler",
       "name": "deb.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./dmg.handler",
       "name": "dmg.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./doc.handler",
       "name": "doc.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./docx.handler",
       "name": "docx.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./epub.handler",
       "name": "epub.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./esd.handler",
       "name": "esd.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ext.handler",
       "name": "ext.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ext2.handler",
       "name": "ext2.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ext3.handler",
       "name": "ext3.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ext4.handler",
       "name": "ext4.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./fat.handler",
       "name": "fat.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./gz.handler",
       "name": "gz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./gzip.handler",
       "name": "gzip.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hfs.handler",
       "name": "hfs.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hfsx.handler",
       "name": "hfsx.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hxi.handler",
       "name": "hxi.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hxq.handler",
       "name": "hxq.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hxr.handler",
       "name": "hxr.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hxs.handler",
       "name": "hxs.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./hxw.handler",
       "name": "hxw.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ihex.handler",
       "name": "ihex.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./img.handler",
       "name": "img.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./iso.handler",
       "name": "iso.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./jar.handler",
       "name": "jar.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./lha.handler",
       "name": "lha.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./lib.handler",
       "name": "lib.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./lit.handler",
       "name": "lit.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./lzh.handler",
       "name": "lzh.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./lzma.handler",
       "name": "lzma.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./mbr.handler",
       "name": "mbr.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./msi.handler",
       "name": "msi.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./mslz.handler",
       "name": "mslz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./msp.handler",
       "name": "msp.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./mub.handler",
       "name": "mub.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./nsis.handler",
       "name": "nsis.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ntfs.handler",
       "name": "ntfs.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ods.handler",
       "name": "ods.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./odt.handler",
       "name": "odt.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./pkg.handler",
       "name": "pkg.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ppmd.handler",
       "name": "ppmd.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./ppt.handler",
       "name": "ppt.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./qcow.handler",
       "name": "qcow.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./qcow2.handler",
       "name": "qcow2.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./qcow2c.handler",
       "name": "qcow2c.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./r00.handler",
       "name": "r00.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./rar.handler",
       "name": "rar.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./rpm.handler",
       "name": "rpm.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./scap.handler",
       "name": "scap.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./squashfs.handler",
       "name": "squashfs.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./swm.handler",
       "name": "swm.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./tar.handler",
       "name": "tar.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./taz.handler",
       "name": "taz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./tbz.handler",
       "name": "tbz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./tbz2.handler",
       "name": "tbz2.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./tgz.handler",
       "name": "tgz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./txz.handler",
       "name": "txz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./tzst.handler",
       "name": "tzst.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./udeb.handler",
       "name": "udeb.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./udf.handler",
       "name": "udf.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./uefif.handler",
       "name": "uefif.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./vdi.handler",
       "name": "vdi.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./vhd.handler",
       "name": "vhd.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./vhdx.handler",
       "name": "vhdx.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./vmdk.handler",
       "name": "vmdk.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./wim.handler",
       "name": "wim.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./xar.handler",
       "name": "xar.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./xls.handler",
       "name": "xls.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./xlsx.handler",
       "name": "xlsx.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./xpi.handler",
       "name": "xpi.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./xz.handler",
       "name": "xz.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./z.handler",
       "name": "z.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./zip.handler",
       "name": "zip.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./zipx.handler",
       "name": "zipx.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     },
     {
       "src": "./zst.handler",
       "name": "zst.handler",
-      "destination": "/.config/fileHandlers/"
+      "destination": "/.config/systemb/fileHandlers/"
     }
   ]
 }
