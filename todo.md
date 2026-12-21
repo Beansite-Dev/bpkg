@@ -1,2 +1,3 @@
 - add git
 - add python
+- patch neofetch to use shell vars
