@@ -1,5 +1,5 @@
 const defaultSource="https://raw.githubusercontent.com/Beansite-Dev/bpkg/main/repo/pkglist.json";
-const verNum=[4,9,48];
+const verNum=[4,9,49];
 const cfgDir=[".config","bpkg"];
 const barWidth=20;
 const barSymbols={fill:"█",empty:"░"};//█░ or #-
@@ -249,22 +249,35 @@ const loadPkgs=async()=>{
   return out;
 };
 const download=({pkg,target})=>Promise.all(pkg.bundledFiles.map(async f=>({f,data:await getText(new URL(f.src,target).href)})));
+let bpkgOpLock=Promise.resolve();
+const withBpkgLock=async(fn)=>{const prev=bpkgOpLock;let release;bpkgOpLock=new Promise(res=>{release=res;});await prev;try{return await fn();}finally{release();}};
 const install=async(entry,db,old)=>{
   const{pkg,path,source}=entry;
   const files=await download(entry);
   const written=[];
-  if(old)removeFiles(old.installedFiles);
+  const created=[];
   try{
     for(const{f,data}of files){
       const dest=parsePath(f.destination,cwd);
       const{name,type}=split(f.name);
-      mods.createFile(ensureDir(dest),{name,type,data,metadata:fileMeta(dest[0]==="bin")});
+      const dir=ensureDir(dest);
+      const existing=findFile(dir,f.name);
+      if(existing){
+        mods.modifyFilesysteObjectAttributes(dir,existing,{data,metadata:fileMeta(dest[0]==="bin")});
+      }else{
+        mods.createFile(dir,{name,type,data,metadata:fileMeta(dest[0]==="bin")});
+        created.push(`/${[...dest,f.name].join("/")}`);
+      }
       written.push(`/${[...dest,f.name].join("/")}`);
     }
   }catch(e){
-    removeFiles(written);
+    removeFiles(created);
     if(old)delete db[pkg.name];
     throw e;
+  }
+  if(old&&Array.isArray(old.installedFiles)){
+    const keep=new Set(written);
+    removeFiles(old.installedFiles.filter(p=>!keep.has(p)));
   }
   db[pkg.name]={...pkg,source,path,installedFiles:written};
 };
@@ -394,9 +407,9 @@ const cmdList=async(args)=>{
   }
 };
 const commands={
-  install:args=>cmdInstall("install",args),
-  update:args=>cmdInstall("update",args),
-  remove:cmdRemove,
+  install:args=>withBpkgLock(()=>cmdInstall("install",args)),
+  update:args=>withBpkgLock(()=>cmdInstall("update",args)),
+  remove:args=>withBpkgLock(()=>cmdRemove(args)),
   version:cmdVersion,
   list:cmdList,
   help:cmdHelp,

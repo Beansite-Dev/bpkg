@@ -1,10 +1,6 @@
 {
   "name": "bpkg",
-  "version": [
-    4,
-    9,
-    48
-  ],
+  "version": [4,9,49],
   "bundledFiles": [
     {
       "src": "./bpkg.js",
