@@ -1,0 +1,15 @@
+{
+  "name": "bpkg",
+  "version": [
+    4,
+    9,
+    48
+  ],
+  "bundledFiles": [
+    {
+      "src": "./bpkg.js",
+      "name": "bpkg.js",
+      "destination": "/bin/"
+    }
+  ]
+}

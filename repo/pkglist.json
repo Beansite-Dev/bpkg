@@ -3,6 +3,7 @@
     "./neofetch/pkg.json",
     "./nano/pkg.json",
     "./curl/pkg.json",
+    "./bpkg/pkg.json",
     "./beanzip/pkg.json",
     "./ncdu/pkg.json"
   ]
