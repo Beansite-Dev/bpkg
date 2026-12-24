@@ -1,3 +1,5 @@
 - add git
 - add python
+- add htop
+- add btop
 - patch neofetch to use shell vars
