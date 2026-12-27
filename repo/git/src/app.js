@@ -14,7 +14,7 @@ const pushDir=async(FS,virtualPath,wasmPath)=>{try{FS.mkdir(wasmPath);}catch{}le
 const pullDir=async(FS,wasmPath,virtualPath)=>{let entries;try{entries=FS.readdir(wasmPath);}catch{return;}for(const name of entries){if(name==="."||name==="..")continue;const full=wasmPath+"/"+name;let st;try{st=FS.stat(full);}catch{continue;}const isDir=FS.isDir(st.mode);if(isDir){if(!findDirUuid(virtualPath,name)){try{mods.createDirectory(virtualPath,{name,data:{},metadata:dirMeta(new Date())});}catch{}}await pullDir(FS,full,[...virtualPath,name]);}else{let bytes;try{bytes=FS.readFile(full);}catch{continue;}if(!(bytes instanceof Uint8Array))bytes=new Uint8Array(bytes);let text=null;try{text=dec.decode(bytes);}catch{text=null;}const dot=name.lastIndexOf(".");const baseName=dot>0?name.slice(0,dot):name;const type=dot>0?name.slice(dot+1):"";const uuid=findFileUuid(virtualPath,baseName,type);const data=text!==null?text:new Blob([bytes]);const meta=fileMeta(new Date());if(uuid){try{mods.modifyFilesysteObjectAttributes(virtualPath,uuid,{data,metadata:meta});}catch{}}else{try{mods.createFile(virtualPath,{name:baseName,type,data,metadata:meta});}catch{}}}}};
 (async()=>{
   const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[]}})();
-  const proxyUrl=(u)=>/^https?:\/\/github\.com\//.test(u)?`https://cors.isomorphic-git.org/${u}`:u;
+  const proxyUrl=(u)=>/^https?:\/\/github\.com\//.test(u)?u.replace(/^https?:\/\/github\.com\//,"https://cors.isomorphic-git.org/github.com/"):u;
   const gitArgs=args.slice(1).map(proxyUrl);
   if(gitArgs.length===0){log("Usage: git <command> [args...]");return;}
   log("\\Cyanloading wasm-git...\\End");
@@ -25,11 +25,11 @@ const pullDir=async(FS,wasmPath,virtualPath)=>{let entries;try{entries=FS.readdi
   const FS=git.FS;
   rmrfWasm(FS,"/work");
   try{FS.mkdir("/work");}catch{}
-  await pushDir(FS,[],"/work");
+  await pushDir(FS,cwd,"/work");
   try{FS.mkdir("/home");}catch{}
   try{FS.mkdir("/home/web_user");}catch{}
   try{FS.writeFile("/home/web_user/.gitconfig","[user]\nname = mbsh\nemail = mbsh@local\n");}catch{}
-  const target=cwd.length?"/work/"+cwd.join("/"):"/work";
+  const target="/work";
   try{FS.chdir(target);}catch{try{FS.chdir("/work");}catch{}}
   const outLines=[];const errLines=[];
   const savedLog=console.log;const savedErr=console.error;
@@ -38,7 +38,7 @@ const pullDir=async(FS,wasmPath,virtualPath)=>{let entries;try{entries=FS.readdi
   let failed=false;
   try{const result=git.callMain(gitArgs);if(result&&typeof result.then==="function")await result;}catch(e){failed=true;const m=msg(e);if(m)errLines.push(m);}
   console.log=savedLog;console.error=savedErr;
-  await pullDir(FS,"/work",[]);
+  await pullDir(FS,"/work",cwd);
   const all=[...outLines,...errLines];
   for(const line of all){if(line===""&&all.length===1)continue;log(line);}
   if(failed)log("\\Redgit: command failed\\End");
