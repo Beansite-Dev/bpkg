@@ -1,6 +1,7 @@
 use axum::{
-  extract::{DefaultBodyLimit, Multipart},
-  http::StatusCode,
+  body::Body,
+  extract::{DefaultBodyLimit, Multipart, Path as AxumPath},
+  http::{Request, StatusCode},
   routing::{get, post},
   Json, Router,
 };
@@ -379,6 +380,131 @@ async fn upload_package(mut multipart: Multipart) -> ApiResult<String> {
 }
 
 
+async fn init_repo_by_name(name: &str) -> ApiResult<String> {
+  if !valid_package_name(name) {
+    return Err(bad_request("invalid package name"));
+  }
+  let pkg_dir = PathBuf::from(REPO_DIR).join(name);
+  if pkg_dir.exists() {
+    return Err((StatusCode::CONFLICT, format!("repo {} already exists", name)));
+  }
+  let src_dir = pkg_dir.join("src");
+  fs::create_dir_all(&src_dir).await.map_err(internal)?;
+
+  let app_js = format!(
+    "const {{ console: {{ log }} }} = mbshBridge;\nlog(\"hello from {}\");\n",
+    name
+  );
+  let pkg_json = serde_json::json!({
+    "name": name,
+    "version": [0, 1, 0],
+    "bundledFiles": [
+      {
+        "src": "./app.js",
+        "name": format!("{}.js", name),
+        "destination": "/bin/"
+      }
+    ]
+  });
+  let pkg_text = serde_json::to_string_pretty(&pkg_json).map_err(internal)?;
+
+  fs::write(src_dir.join("app.js"), app_js)
+    .await
+    .map_err(internal)?;
+  fs::write(src_dir.join("pkg.json"), pkg_text)
+    .await
+    .map_err(internal)?;
+
+  Ok(format!("Initialized {}", name))
+}
+
+async fn init_repo_path(AxumPath(name): AxumPath<String>) -> ApiResult<String> {
+  init_repo_by_name(&name).await
+}
+
+async fn init_repo(req: Request<Body>) -> ApiResult<String> {
+  // allow the name to come from the query string
+  let mut name = String::new();
+  if let Some(q) = req.uri().query() {
+    for pair in q.split('&') {
+      let mut kv = pair.splitn(2, '=');
+      let key = kv.next().unwrap_or("");
+      let val = kv.next().unwrap_or("");
+      if matches!(key, "name" | "repo" | "package" | "repo_name" | "packageName") {
+        // basic percent-decode
+        let decoded = percent_decode(val);
+        if !decoded.is_empty() {
+          name = decoded;
+          break;
+        }
+      }
+    }
+  }
+
+  let bytes = axum::body::to_bytes(req.into_body(), 1024 * 1024)
+    .await
+    .map_err(bad_request)?;
+
+  if name.is_empty() && !bytes.is_empty() {
+    // try json first
+    if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&bytes) {
+      for key in ["name", "repo", "package", "repo_name", "packageName"] {
+        if let Some(s) = v.get(key).and_then(|x| x.as_str()) {
+          if !s.is_empty() {
+            name = s.to_string();
+            break;
+          }
+        }
+      }
+    }
+    // fall back to urlencoded form data
+    if name.is_empty() {
+      let text = String::from_utf8_lossy(&bytes);
+      for pair in text.split('&') {
+        let mut kv = pair.splitn(2, '=');
+        let key = kv.next().unwrap_or("");
+        let val = kv.next().unwrap_or("");
+        if matches!(key, "name" | "repo" | "package" | "repo_name" | "packageName") {
+          let decoded = percent_decode(val);
+          if !decoded.is_empty() {
+            name = decoded;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  if name.is_empty() {
+    return Err(bad_request("missing package name"));
+  }
+  init_repo_by_name(&name).await
+}
+
+fn percent_decode(input: &str) -> String {
+  let mut out = String::with_capacity(input.len());
+  let bytes = input.as_bytes();
+  let mut i = 0;
+  while i < bytes.len() {
+    if bytes[i] == b'%' && i + 2 < bytes.len() {
+      let hi = bytes[i + 1] as char;
+      let lo = bytes[i + 2] as char;
+      if let (Some(h), Some(l)) = (hi.to_digit(16), lo.to_digit(16)) {
+        out.push((h * 16 + l) as u8 as char);
+        i += 3;
+        continue;
+      }
+    }
+    if bytes[i] == b'+' {
+      out.push(' ');
+    } else {
+      out.push(bytes[i] as char);
+    }
+    i += 1;
+  }
+  out
+}
+
 // use tower_http::{cors::CorsLayer, services::ServeDir};
 
 #[tokio::main]
@@ -390,6 +516,23 @@ async fn main() {
     .route("/api/packages/upload", post(upload_package))
     .route("/api/packages/src", get(list_src_packages))
     .route("/api/packages/src/upload", post(upload_src))
+    .route("/api/packages/init", get(init_repo).post(init_repo))
+    .route("/api/packages/new", get(init_repo).post(init_repo))
+    .route("/api/packages/create", get(init_repo).post(init_repo))
+    .route("/api/packages/init/{name}", post(init_repo_path))
+    .route("/api/repos/init", get(init_repo).post(init_repo))
+    .route("/api/repos/new", get(init_repo).post(init_repo))
+    .route("/api/repos/create", get(init_repo).post(init_repo))
+    .route("/api/repos/init/{name}", post(init_repo_path))
+    .route("/api/repo/init", get(init_repo).post(init_repo))
+    .route("/api/repo/new", get(init_repo).post(init_repo))
+    .route("/api/repo/init/{name}", post(init_repo_path))
+    .route("/api/init", get(init_repo).post(init_repo))
+    .route("/api/init-repo", get(init_repo).post(init_repo))
+    .route("/api/init/{name}", post(init_repo_path))
+    .route("/api/package/init", get(init_repo).post(init_repo))
+    .route("/api/package/new", get(init_repo).post(init_repo))
+    .route("/api/package/init/{name}", post(init_repo_path))
     .layer(DefaultBodyLimit::max(50 * 1024 * 1024)) // 50 MB
     .nest_service("/repo", ServeDir::new(REPO_DIR))
     .fallback_service(site)

@@ -16,6 +16,12 @@
   </form>
   <div id="fileList" class="shell files"><div class="logMessage">(no file chosen)</div></div>
   <p id="msg"></p>
+  <h2>Initialize new repo</h2>
+  <form id="initForm" class="nav">
+    <input id="initName" name="name" placeholder="new repo name" required>
+    <button type="submit">Initialize</button>
+  </form>
+  <p id="initMsg"></p>
   <div class="browser">
     <table>
       <thead>
@@ -70,6 +76,13 @@
       e.preventDefault()
       const r=await fetch("/api/packages/upload",{method:"POST",body:new FormData(e.target)})
       $("msg").textContent=await r.text()
+      if(r.ok)load()
+    }
+    $("initForm").onsubmit=async e=>{
+      e.preventDefault()
+      const name=$("initName").value
+      const r=await fetch("/api/packages/init",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})})
+      $("initMsg").textContent=await r.text()
       if(r.ok)load()
     }
     load()
