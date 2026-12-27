@@ -44,11 +44,11 @@
         fetch("/api/packages/src").then(r=>r.json()),
       ])
       const srcByName=Object.fromEntries(srcs.map(s=>[s.name,s]))
-      const rows=[...pkgs.map(p=>({name:p.name,version:p.version,archived:p.archived.join(", ")||"none"})),...srcs.filter(s=>!pkgs.some(p=>p.name===s.name)).map(s=>({name:s.name,version:"none",archived:"none"}))]
+      const rows=[...pkgs.map(p=>({name:p.name,path:p.path,version:p.version,archived:p.archived.join(", ")||"none"})),...srcs.filter(s=>!pkgs.some(p=>p.path===s.name)).map(s=>({name:s.name,path:s.name,version:"none",archived:"none"}))]
       $("list").replaceChildren(...rows.map(p=>{
         const tr=document.createElement("tr")
         tr.className="child"
-        const s=srcByName[p.name]
+        const s=srcByName[p.path]
         for(const text of [p.name,p.version,p.archived,s?s.src:""]) tr.append(Object.assign(document.createElement("td"),{textContent:text}))
         const td=document.createElement("td")
         if(s&&s.newer){

@@ -5,6 +5,7 @@
     "./curl/pkg.json",
     "./bpkg/pkg.json",
     "./beanzip/pkg.json",
-    "./ncdu/pkg.json"
+    "./ncdu/pkg.json",
+    "./git/pkg.json"
   ]
 }

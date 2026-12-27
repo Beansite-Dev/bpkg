@@ -33,6 +33,7 @@ struct PkgManifest {
 #[derive(Serialize)]
 struct PkgInfo {
   name: String,
+  path: String,
   version: String,
   archived: Vec<String>,
 }
@@ -88,6 +89,15 @@ fn valid_package_name(name: &str) -> bool {
     && name
       .chars()
       .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+fn valid_project_path(name: &str) -> bool {
+  if name.is_empty() || name.starts_with('/') || name.starts_with('.') {
+    return false;
+  }
+  name.split('/').all(|part| !part.is_empty() && valid_package_name(part))
+    && !name.contains("\\")
+    && !name.split('/').any(|part| part == "." || part == "..")
 }
 
 fn safe_filename(name: &str) -> Option<String> {
@@ -193,19 +203,17 @@ async fn list_packages() -> ApiResult<Json<Vec<PkgInfo>>> {
 
   let mut out = Vec::new();
   for entry in list.pkgs {
-    // "./neofetch/pkg.json" -> "neofetch"
-    let Some(name) = Path::new(&entry)
-      .parent()
-      .and_then(|p| p.file_name())
-      .and_then(|n| n.to_str())
-    else {
-      continue;
-    };
+    // "./group/sub/pkg.json" -> "group/sub"
+    let trimmed = entry.trim_start_matches("./");
+    let Some(parent) = Path::new(trimmed).parent() else { continue; };
+    let Some(rel) = parent.to_str() else { continue; };
+    if rel.is_empty() { continue; }
 
-    let pkg_dir = PathBuf::from(REPO_DIR).join(name);
+    let pkg_dir = PathBuf::from(REPO_DIR).join(rel);
     if let Ok(manifest) = read_manifest(&pkg_dir).await {
       out.push(PkgInfo {
         name: manifest.name,
+        path: rel.to_string(),
         version: version_string(&manifest.version),
         archived: archived_versions(&pkg_dir).await,
       });
@@ -236,17 +244,34 @@ async fn src_files(src_dir: &Path) -> Vec<(String, Vec<u8>)> {
   out
 }
 
-async fn list_src_packages() -> ApiResult<Json<Vec<SrcPkgInfo>>> {
-  let mut out = Vec::new();
-  let Ok(mut entries) = fs::read_dir(REPO_DIR).await else {
-    return Ok(Json(out));
-  };
+async fn collect_src_projects(base: &Path, prefix: &str, out: &mut Vec<String>) {
+  let Ok(mut entries) = fs::read_dir(base).await else { return; };
   while let Ok(Some(entry)) = entries.next_entry().await {
-    if !entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false) {
-      continue;
-    }
+    let is_dir = entry.file_type().await.map(|t| t.is_dir()).unwrap_or(false);
+    if !is_dir { continue; }
     let name = entry.file_name().to_string_lossy().to_string();
-    let pkg_dir = entry.path();
+    if name.starts_with('.') || name == "archive" { continue; }
+    let rel = if prefix.is_empty() {
+      name.clone()
+    } else {
+      format!("{}/{}", prefix, name)
+    };
+    if entry.path().join("src").join("pkg.json").is_file() {
+      out.push(rel.clone());
+    }
+    Box::pin(collect_src_projects(&entry.path(), &rel, out)).await;
+  }
+}
+
+async fn list_src_packages() -> ApiResult<Json<Vec<SrcPkgInfo>>> {
+  let mut projects = Vec::new();
+  collect_src_projects(Path::new(REPO_DIR), "", &mut projects).await;
+  projects.sort();
+  projects.dedup();
+
+  let mut out = Vec::new();
+  for name in projects {
+    let pkg_dir = PathBuf::from(REPO_DIR).join(&name);
     let src_dir = pkg_dir.join("src");
     let Ok(src_manifest) = read_manifest(&src_dir).await else {
       continue; // no usable src/pkg.json
@@ -307,8 +332,8 @@ async fn install_package(
 }
 
 async fn upload_src(Json(body): Json<SrcUpload>) -> ApiResult<String> {
-  if !valid_package_name(&body.name) {
-    return Err(bad_request("invalid package name"));
+  if !valid_project_path(&body.name) {
+    return Err(bad_request("invalid package path"));
   }
   let pkg_dir = PathBuf::from(REPO_DIR).join(&body.name);
   let files = src_files(&pkg_dir.join("src")).await;

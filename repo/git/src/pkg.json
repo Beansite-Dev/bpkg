@@ -1,0 +1,11 @@
+{
+  "name": "git",
+  "version": [1, 0, 0],
+  "bundledFiles": [
+    {
+      "src": "./app.js",
+      "name": "git.js",
+      "destination": "/bin/"
+    }
+  ]
+}
