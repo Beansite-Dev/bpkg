@@ -135,7 +135,7 @@ const deriveCloneDir=(url)=>{
   if(!len)return null;
   return url.slice(start,start+len);
 };
-(async()=>{
+await (async()=>{
   const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[]}})();
   const proxyUrl=(u)=>/^https?:\/\/github\.com\//.test(u)?u.replace(/^https?:\/\/github\.com\//,"https://cors.isomorphic-git.org/github.com/"):u;
   const gitArgs=args.slice(1).map(proxyUrl);
