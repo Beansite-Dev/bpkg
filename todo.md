@@ -1,4 +1,3 @@
-- add git
 - add python
 - add htop
 - add btop
