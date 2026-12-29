@@ -3,6 +3,13 @@
 - add btop
 - patch neofetch to use shell vars
 
+### Fix Readability
+- bpkg
+- curl
+- git
+- nano
+- ncdu
+
 ### beanzip
 - allow inserting an "extract-to" path as an argument
 - add --here flag (shorthand -h)
