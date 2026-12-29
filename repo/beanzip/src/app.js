@@ -57,9 +57,11 @@ const readArchive=async(p)=>{
 (async()=>{
   const rest=mbshBridge.args.slice(1),flags=rest.filter(a=>a.startsWith("-")),pos=rest.filter(a=>!a.startsWith("-"));
   const yes=flags.includes("-y"),outFlag=flags.find(f=>f.startsWith("-o")&&f.length>2);
-  if(!pos.length){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: current directory)\\n  -y       overwrite existing files instead of skipping them");return;}
+  if(!pos.length){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
   try{
-    const{n,bytes}=await readArchive(pos[0]),outParts=outFlag?parsePath(outFlag.slice(2),cwd):[...cwd];
+    const{n,bytes}=await readArchive(pos[0]);
+    const dot=n.lastIndexOf("."),base=dot>0?n.slice(0,dot):n;
+    const outParts=outFlag?parsePath(outFlag.slice(2),cwd):[...cwd,base];
     log(paint(statusColors.info,"loading beanzip (7z wasm module)..."));
     const{default:SevenZip}=await import("https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js");
     const z=await SevenZip({print:l=>log(paint(statusColors.dim,clean(l))),printErr:l=>warn(clean(l))}),
@@ -89,6 +91,9 @@ const readArchive=async(p)=>{
       id?mods.modifyFilesysteObjectAttributes(dir,id,{data,metadata}):mods.createFile(dir,{name,type,data,metadata});
       files++;
     }
+    const outUuids=ensureDir(outParts,new Date());
+    if(outUuids.some((u,i)=>mods.getCurrentDirTree()[i]!==u))mods.enterDirectoryFromPath(outUuids);
     log(`${paint(statusColors.ok,"Extracted")} ${files} file${files===1?"":"s"}, ${dirs} folder${dirs===1?"":"s"} to ${paint(statusColors.info,`/${outParts.join("/")}`)}${skipped?` (${skipped} skipped)`:""}`);
+    mods.enterParentDirectory();
   }catch(e){err(msg(e));}
 })();
