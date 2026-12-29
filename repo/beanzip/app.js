@@ -1,8 +1,6 @@
 const{mods,dirTree}=mbshBridge;
 const{parsePath}=mbshBridge.lib;
-const cwd=(()=>{try{
-  return mods.getNamesFromUuids([...(dirTree??[])]);
-}catch{return[]}})();
+const getDirTreeNames=()=>{try{return mods.getNamesFromUuids([...(dirTree??[])])}catch{return[]}}
 const statusColors={ok:"Green",warn:"Yellow",info:"Cyan",dim:"Gray"};
 const paint=(clr,s)=>`\\${clr}${s}\\End`;
 const log=(msg)=>mbshBridge.console.log(msg);
@@ -47,26 +45,28 @@ const mimes={
   //other
   pdf:"application/pdf",zip:"application/zip",woff:"font/woff",woff2:"font/woff2",ttf:"font/ttf",otf:"font/otf",
 };
-const mimeOf=(t)=>mimes[String(t||"").toLowerCase()]||"application/octet-stream";
-const parseData=(b,type)=>{
-  if(!b.includes(0))try{return new TextDecoder("utf-8",{fatal:true}).decode(b)}catch{}
-  return new Blob([b],{type:mimeOf(type)});
+const mimeOf=(fileFormat)=>mimes[String(fileFormat||"").toLowerCase()]||"application/octet-stream";
+const parseData=(rawData,type)=>{
+  if(!rawData.includes(0))try{return new TextDecoder("utf-8",{fatal:true}).decode(rawData)}catch{}
+  return new Blob([rawData],{type:mimeOf(type)});
 };
-const readArchive=async(p)=>{
-  const parts=parsePath(p,cwd),n=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,n);
-  if(!id)throw new Error(`${p}: no such file`);
-  const d=mods.getFilesystemObjectInfo(dir,id).data;
-  if(!(d instanceof Blob))throw new Error(`${p}: file data is stored as text, expected a Blob`);
-  return{n,bytes:new Uint8Array(await d.arrayBuffer())};
+const readArchive=async(inputPath)=>{
+  const parts=parsePath(inputPath,getDirTreeNames),fileName=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,fileName);
+  if(!id)throw new Error(`${inputPath}: no such file`);
+  const fileContents=mods.getFilesystemObjectInfo(dir,id).data;
+  if(!(fileContents instanceof Blob))throw new Error(`${inputPath}: file data is stored as text, expected a Blob`);
+  return{fileName,rawBytes:new Uint8Array(await fileContents.arrayBuffer())};
 };
 (async()=>{
-  const rest=mbshBridge.args.slice(1),flags=rest.filter(a=>a.startsWith("-")),pos=rest.filter(a=>!a.startsWith("-"));
-  const yes=flags.includes("-y"),outFlag=flags.find(f=>f.startsWith("-o")&&f.length>2);
-  if(!pos.length){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
+  let args=mbshBridge.args.slice(1);
+  const flags=args.filter(arg=>arg.startsWith("-"));
+  args=args.filter(arg=>!arg.startsWith("-"));
+  const yes=flags.includes("-y"),outFlag=flags.find(flag=>flag.startsWith("-o")&&flag.length>2);
+  if(!args.length||flags.includes("-h")||args.includes("help")){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
   try{
-    const{n,bytes}=await readArchive(pos[0]);
+    const{fileName: n,rawBytes: bytes}=await readArchive(args[0]);
     const dot=n.lastIndexOf("."),base=dot>0?n.slice(0,dot):n;
-    const outParts=outFlag?parsePath(outFlag.slice(2),cwd):[...cwd,base];
+    const outParts=outFlag?parsePath(outFlag.slice(2),getDirTreeNames):[...getDirTreeNames,base];
     log(paint(statusColors.info,"loading beanzip (7z wasm module)..."));
     const{default:sz}=await import("https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js");
     const SevenZip=await sz({print:l=>log(paint(statusColors.dim,replaceBackslashes(l))),printErr:l=>warn(replaceBackslashes(l))}),
