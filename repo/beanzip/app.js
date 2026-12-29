@@ -64,35 +64,36 @@ const readArchive=async(inputPath)=>{
   const yes=flags.includes("-y"),outFlag=flags.find(flag=>flag.startsWith("-o")&&flag.length>2);
   if(!args.length||flags.includes("-h")||args.includes("help")){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
   try{
-    const{fileName: n,rawBytes: bytes}=await readArchive(args[0]);
-    const dot=n.lastIndexOf("."),base=dot>0?n.slice(0,dot):n;
+    const{fileName,rawBytes}=await readArchive(args[0]);
+    const dot=fileName.lastIndexOf("."),base=dot>0?fileName.slice(0,dot):fileName;
     const outParts=outFlag?parsePath(outFlag.slice(2),getDirTreeNames):[...getDirTreeNames,base];
     log(paint(statusColors.info,"loading beanzip (7z wasm module)..."));
     const{default:sz}=await import("https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js");
     const SevenZip=await sz({print:l=>log(paint(statusColors.dim,replaceBackslashes(l))),printErr:l=>warn(replaceBackslashes(l))}),
-      walk=(p,rel=[])=>SevenZip.FS.readdir(p).filter(x=>x!=="."&&x!=="..").flatMap(x=>{
-        const full=`${p}/${x}`,{mode,mtime}=SevenZip.FS.stat(full),r=[...rel,x];
-        return SevenZip.FS.isDir(mode)?[{rel:r,dir:true,mtime},...walk(full,r)]:[{rel:r,dir:false,mtime,full}];
+      listExtractedTree=(vfsPath,relativePath=[])=>SevenZip.FS.readdir(vfsPath).filter(x=>x!=="."&&x!=="..").flatMap(entryName=>{
+        const full=`${vfsPath}/${entryName}`,{mode,mtime}=SevenZip.FS.stat(full);
+        relativePath.push(entryName);
+        return SevenZip.FS.isDir(mode)?[{rel:entryName,dir:true,mtime},...listExtractedTree(full,relativePath)]:[{rel:entryName,dir:false,mtime,full}];
       });
-    SevenZip.FS.writeFile(`/${n}`,bytes);
-    const code=SevenZip.callMain(["x",`/${n}`,"-o/out","-y","-bd"]);
+    SevenZip.FS.writeFile(`/${fileName}`,rawBytes);
+    const code=SevenZip.callMain(["x",`/${fileName}`,"-o/out","-y","-bd"]);
     if(code)throw new Error(`7z exited with code ${code}`);
     if(!SevenZip.FS.analyzePath("/out").exists)throw new Error("nothing was extracted");
     let files=0,dirs=0,skipped=0;
-    for(const e of walk("/out")){
-      const parts=[...outParts,...e.rel];
-      if(e.dir){
-        ensureDir(parts,e.mtime);
+    for(const entry of listExtractedTree("/out")){
+      const parts=[...outParts,...entry.rel];
+      if(entry.dir){
+        ensureDir(parts,entry.mtime);
         dirs++;
         continue;
       }
-      const fname=parts[parts.length-1],dir=ensureDir(parts.slice(0,-1),e.mtime),{name,type}=split(fname),id=findFile(dir,fname);
+      const fname=parts[parts.length-1],dir=ensureDir(parts.slice(0,-1),entry.mtime),{name,type}=split(fname),id=findFile(dir,fname);
       if(id&&!yes){
         warn(`skipped existing file: /${parts.join("/")} (use -y to overwrite)`);
         skipped++;
         continue;
       }
-      const data=parseData(SevenZip.FS.readFile(e.full),type),metadata=fileMetadata(e.mtime);
+      const data=parseData(SevenZip.FS.readFile(entry.full),type),metadata=fileMetadata(entry.mtime);
       id?mods.modifyFilesysteObjectAttributes(dir,id,{data,metadata}):mods.createFile(dir,{name,type,data,metadata});
       files++;
     }
