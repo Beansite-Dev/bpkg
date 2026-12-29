@@ -62,7 +62,7 @@ const readArchive=async(inputPath)=>{
   const flags=args.filter(arg=>arg.startsWith("-"));
   args=args.filter(arg=>!arg.startsWith("-"));
   const yes=flags.includes("-y"),outFlag=flags.find(flag=>flag.startsWith("-o")&&flag.length>2);
-  if(!args.length||flags.includes("-h")||args.includes("help")){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
+  if(!args.length||args.includes("help")){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
   try{
     const{fileName,rawBytes}=await readArchive(args[0]);
     const dot=fileName.lastIndexOf("."),base=dot>0?fileName.slice(0,dot):fileName;

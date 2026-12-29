@@ -2,4 +2,8 @@
 - add htop
 - add btop
 - patch neofetch to use shell vars
-- Make files created by beanzip actually go into its own directory
+
+### beanzip
+- allow inserting an "extract-to" path as an argument
+- add --here flag (shorthand -h)
+  - would dump the files in the current dir instead of creating a new one
