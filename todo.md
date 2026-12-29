@@ -16,5 +16,3 @@
 
 ### beanzip
 - allow inserting an "extract-to" path as an argument
-- add --here flag (shorthand -h)
-  - would dump the files in the current dir instead of creating a new one
