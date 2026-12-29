@@ -13,12 +13,12 @@ const{mods,cwd}=mbshBridge;
 const{parsePath,parseLog}=mbshBridge.lib;
 const{setLogs}=mbshBridge;
 const hasLive=typeof setLogs==="function";
-const paint=(clr,s)=>`\\${clr}${s}\\End`;
-const log=(m)=>mbshBridge.console.log(m);
-const err=(m)=>log(`\\n\\bgBlack\\RedError:\\End ${m}`);
-const warn=(m)=>log(paint(statusColors.warn,m));
-const msg=(e)=>e instanceof Error?e.message:String(e);
-const ver=(v)=>v.join(".");
+const paint=(color,str)=>`\\${color}${str}\\End`;
+const log=(msg)=>mbshBridge.console.log(msg);
+const err=(msg)=>log(`\\n\\bgBlack\\RedError:\\End ${msg}`);
+const warn=(msg)=>log(paint(statusColors.warn,msg));
+const msg=(inputStr)=>inputStr instanceof Error?inputStr.message:String(inputStr);
+const versionNum=(verArr)=>verArr.join(".");
 const versionChecker=(a,b)=>{
   for(let i=0;i<Math.max(a.length,b.length);i++){
     const d=(a[i]??0)-(b[i]??0);
@@ -26,7 +26,15 @@ const versionChecker=(a,b)=>{
   }
   return 0;
 };
-const formatBytes=(n)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+// const formatBytes=(n)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+const formatBytes=(n)=>{
+  switch(true){
+    case n<0: err("invalid negative file size")
+    case n<1024: return `${n} B`;
+    case n<1024**2: return `${(n/1024).toFixed(1)} KiB`;
+    default: return `${(n/1024**3).toFixed(1)} GiB`;
+  }
+}
 const shortenName=(url)=>new URL(url).pathname.split("/").filter(Boolean).slice(-2).join("/");
 const decode=(b)=>new TextDecoder().decode(b);
 const concat=(chunks,len)=>{
@@ -40,29 +48,29 @@ const concat=(chunks,len)=>{
 };
 
 const isDir=(n)=>!!n.metadata.typeof.directory;
-const fileMeta=(exec=false)=>{
+const fileMetadata=(executable=false)=>{
   const now=new Date();
   return{
     access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:false,guests:false}},
     date:{created:now,modified:now,accessed:now},
     originalCreator:"bpkg",
-    typeof:{system:false,directory:false,executable:exec},
+    typeof:{system:false,directory:false,executable},
   };
 };
-const dirMeta=()=>({...fileMeta(),originalCreator:"bpkg",typeof:{system:false,directory:true,executable:false}});
-const split=(n)=>{
-  const dot=n.lastIndexOf(".");
-  return dot>0?{name:n.slice(0,dot),type:n.slice(dot+1)}:{name:n,type:""};
+const dirMetadata=()=>({...fileMetadata(),originalCreator:"bpkg",typeof:{system:false,directory:true,executable:false}});
+const split=(fsObjectName)=>{
+  const dot=fsObjectName.lastIndexOf(".");
+  return dot>0?{name:fsObjectName.slice(0,dot),type:fsObjectName.slice(dot+1)}:{name:fsObjectName,type:""};
 };
-const findFile=(dir,n)=>{
-  const{name,type}=split(n);
-  return Object.entries(mods.getDirectoryContents(dir).data).find(([,v])=>!isDir(v)&&v.name===name&&v.type===type)?.[0];
+const findFile=(dir,fileName)=>{
+  const{name,type}=split(fileName);
+  return Object.entries(mods.getDirectoryContents(dir).data).find(([,fsObject])=>!isDir(fsObject)&&fsObject.name===name&&fsObject.type===type)?.[0];
 };
 const ensureDir=(names)=>{
   const uuids=[];
   for(const name of names){
-    const hit=Object.entries(mods.getDirectoryContents(uuids).data).find(([,v])=>isDir(v)&&v.name===name);
-    uuids.push(hit?hit[0]:mods.createDirectory(uuids,{name,data:{},metadata:dirMeta()}));
+    const hit=Object.entries(mods.getDirectoryContents(uuids).data).find(([,fsObject])=>isDir(fsObject)&&fsObject.name===name);
+    uuids.push(hit?hit[0]:mods.createDirectory(uuids,{name,data:{},metadata:dirMetadata()}));
   }
   return uuids;
 };
@@ -77,27 +85,27 @@ const writeDb=(db)=>{
   const dir=ensureDir(cfgDir);
   const id=findFile(dir,"packages.json");
   const data=JSON.stringify(db,null,2);
-  id?mods.modifyFilesysteObjectAttributes(dir,id,{data}):mods.createFile(dir,{name:"packages",type:"json",data,metadata:fileMeta()});
+  id?mods.modifyFilesystemObjectAttributes(dir,id,{data}):mods.createFile(dir,{name:"packages",type:"json",data,metadata:fileMetadata()});
 };
 const save=(db)=>{
   try{writeDb(db);}
   catch(e){err(`could not save packages.json: ${msg(e)}`);}
 };
 const removeFiles=(paths)=>{
-  for(const p of paths){
-    const parts=parsePath(p,cwd);
-    const n=parts.pop();
+  for(const path of paths){
+    const parts=parsePath(path,cwd);
+    const name=parts.pop();
     try{
       const dir=mods.getUuidsFromDirectoryNames(parts);
-      const id=findFile(dir,n);
+      const id=findFile(dir,name);
       if(id)mods.deleteFilesystemObject(dir,id);
     }catch{}
   }
 };
-const fresh=(u)=>{
-  const x=new URL(u);
-  if(x.hostname==="raw.githubusercontent.com")x.searchParams.set("t",Date.now());
-  return x.href;
+const fresh=(url)=>{
+  url=new URL(url);
+  if(url.hostname==="raw.githubusercontent.com")url.searchParams.set("t",Date.now());
+  return url.href;
 };
 const barSegments=(label,got,total,state)=>{
   const ratio=state==="done"?1:total?Math.min(got/total,1):0;
@@ -263,9 +271,9 @@ const install=async(entry,db,old)=>{
       const dir=ensureDir(dest);
       const existing=findFile(dir,f.name);
       if(existing){
-        mods.modifyFilesysteObjectAttributes(dir,existing,{data,metadata:fileMeta(dest[0]==="bin")});
+        mods.modifyFilesysteObjectAttributes(dir,existing,{data,metadata:fileMetadata(dest[0]==="bin")});
       }else{
-        mods.createFile(dir,{name,type,data,metadata:fileMeta(dest[0]==="bin")});
+        mods.createFile(dir,{name,type,data,metadata:fileMetadata(dest[0]==="bin")});
         created.push(`/${[...dest,f.name].join("/")}`);
       }
       written.push(`/${[...dest,f.name].join("/")}`);
@@ -321,14 +329,14 @@ const cmdInstall=async(op,args)=>{
       err(`${n} is not installed`);
       continue;
     }
-    log(paint(statusColors.dim,`${n}: installed ${old?ver(old.version):"none"}, available ${ver(v)} (${entry.source})`));
+    log(paint(statusColors.dim,`${n}: installed ${old?versionNum(old.version):"none"}, available ${versionNum(v)} (${entry.source})`));
     if(old&&!force&&versionChecker(v,old.version)<=0){
-      log(`${paint(statusColors.info,`${n}@${ver(old.version)}`)} is up to date`);
+      log(`${paint(statusColors.info,`${n}@${versionNum(old.version)}`)} is up to date`);
       continue;
     }
     try{
       await install(entry,db,old);
-      log(old?`${paint(statusColors.ok,"Updated")} ${paint(statusColors.info,n)} ${ver(old.version)} -> ${paint(statusColors.ok,ver(v))}`:`${paint(statusColors.ok,"Installed")} ${paint(statusColors.info,`${n}@${ver(v)}`)}`);
+      log(old?`${paint(statusColors.ok,"Updated")} ${paint(statusColors.info,n)} ${versionNum(old.version)} -> ${paint(statusColors.ok,versionNum(v))}`:`${paint(statusColors.ok,"Installed")} ${paint(statusColors.info,`${n}@${versionNum(v)}`)}`);
     }catch(e){err(`failed to install ${n}: ${msg(e)}`);}
   }
   save(db);
@@ -349,7 +357,7 @@ const cmdRemove=(args)=>{
     removeFiles(old.installedFiles);
     delete db[n];
     changed=true;
-    log(`${paint(statusColors.ok,"Removed")} ${paint(statusColors.info,`${n}@${ver(old.version)}`)}`);
+    log(`${paint(statusColors.ok,"Removed")} ${paint(statusColors.info,`${n}@${versionNum(old.version)}`)}`);
   }
   if(changed)save(db);
 };
@@ -366,7 +374,7 @@ const cmdVersion=(args)=>{
       err(`Package ${n} is not installed`);
       continue;
     }
-    log(paint(statusColors.info,`${n}@${ver(info.version)}`));
+    log(paint(statusColors.info,`${n}@${versionNum(info.version)}`));
   }
 };
 const cmdList=async(args)=>{
@@ -392,7 +400,7 @@ const cmdList=async(args)=>{
   const installed=readJson("packages.json",{});
   if(args.includes("--installed")){
     log("Installed Packages:");
-    for(const n in installed)log(paint(statusColors.info,`${n}@${ver(installed[n].version)}`));
+    for(const n in installed)log(paint(statusColors.info,`${n}@${versionNum(installed[n].version)}`));
   }
   if(!args.includes("--all")&&!args.includes("--notinstalled"))return;
   const data=await getJson(defaultSource);
