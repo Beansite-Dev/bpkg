@@ -51,7 +51,7 @@ const parseData=(rawData,type)=>{
   return new Blob([rawData],{type:mimeOf(type)});
 };
 const readArchive=async(inputPath)=>{
-  const parts=parsePath(inputPath,getDirTreeNames),fileName=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,fileName);
+  const parts=parsePath(inputPath,getDirTreeNames()),fileName=parts.pop(),dir=mods.getUuidsFromDirectoryNames(parts),id=findFile(dir,fileName);
   if(!id)throw new Error(`${inputPath}: no such file`);
   const fileContents=mods.getFilesystemObjectInfo(dir,id).data;
   if(!(fileContents instanceof Blob))throw new Error(`${inputPath}: file data is stored as text, expected a Blob`);
@@ -61,12 +61,13 @@ const readArchive=async(inputPath)=>{
   let args=mbshBridge.args.slice(1);
   const flags=args.filter(arg=>arg.startsWith("-"));
   args=args.filter(arg=>!arg.startsWith("-"));
+  const here=flags.includes("-h")||flags.includes("--here");
   const yes=flags.includes("-y"),outFlag=flags.find(flag=>flag.startsWith("-o")&&flag.length>2);
-  if(!args.length||args.includes("help")){log("Usage: beanzip <archive> [-o<dir>] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -y       overwrite existing files instead of skipping them");return;}
+  if(!args.length||args.includes("help")){log("Usage: beanzip <archive> [-o<dir>] [-h] [-y]\\n  -o<dir>  output directory (default: folder named after the archive)\\n  -h       extract into the current directory (no new folder)\\n  -y       overwrite existing files instead of skipping them\\n  -h       (--here) extract into current directory");return;}
   try{
     const{fileName,rawBytes}=await readArchive(args[0]);
     const dot=fileName.lastIndexOf("."),base=dot>0?fileName.slice(0,dot):fileName;
-    const outParts=outFlag?parsePath(outFlag.slice(2),getDirTreeNames):[...getDirTreeNames,base];
+    const outParts=outFlag?parsePath(outFlag.slice(2),getDirTreeNames()):here?getDirTreeNames():[...getDirTreeNames(),base];
     log(paint(statusColors.info,"loading beanzip (7z wasm module)..."));
     const{default:sz}=await import("https://cdn.jsdelivr.net/npm/7z-wasm@1.2.0/7zz.es6.js");
     const SevenZip=await sz({print:l=>log(paint(statusColors.dim,replaceBackslashes(l))),printErr:l=>warn(replaceBackslashes(l))}),
@@ -94,12 +95,14 @@ const readArchive=async(inputPath)=>{
         continue;
       }
       const data=parseData(SevenZip.FS.readFile(entry.full),type),metadata=fileMetadata(entry.mtime);
-      id?mods.modifyFilesysteObjectAttributes(dir,id,{data,metadata}):mods.createFile(dir,{name,type,data,metadata});
+      id?mods.modifyFilesystemObjectAttributes(dir,id,{data,metadata}):mods.createFile(dir,{name,type,data,metadata});
       files++;
     }
-    const outUuids=ensureDir(outParts,new Date());
-    if(outUuids.some((u,i)=>mods.getCurrentDirTree()[i]!==u))mods.enterDirectoryFromPath(outUuids);
+    if(!here){
+      const outUuids=ensureDir(outParts,new Date());
+      if(outUuids.some((u,i)=>mods.getCurrentDirTree()[i]!==u))mods.enterDirectoryFromPath(outUuids);
+    }
     log(`${paint(statusColors.ok,"Extracted")} ${files} file${files===1?"":"s"}, ${dirs} folder${dirs===1?"":"s"} to ${paint(statusColors.info,`/${outParts.join("/")}`)}${skipped?` (${skipped} skipped)`:""}`);
-    mods.enterParentDirectory();
+    if(!here)mods.enterParentDirectory();
   }catch(e){err(getMsg(e));}
 })();

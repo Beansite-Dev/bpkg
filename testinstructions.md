@@ -1,5 +1,5 @@
 1. Shut off Dev Servers for experimental (:5173) and bpkg (:3000)
-2. Change Version number in /bpkg/repo/pkgname/pkg.json
+2. Change Version number in /bpkg/repo/pkgname/src/pkg.json
 3. In `/bpkg` run `cargo build && cargo run`
 4. Open [localhost:3000](localhost:3000) 
 5. Reload without cache (Ctrl + Shift + R)

@@ -86,7 +86,7 @@ const pullDir=async(FS,wasmPath,uuidPath)=>{
       let childUuids;
       if(hit&&isDirEntry(hit.entry)){
         childUuids=[...uuidPath,hit.uuid];
-        try{mods.modifyFilesysteObjectAttributes(uuidPath,hit.uuid,{metadata:{...hit.entry.metadata,date:{...hit.entry.metadata.date,modified:new Date(),accessed:new Date()}}});}catch{}
+        try{mods.modifyFilesystemObjectAttributes(uuidPath,hit.uuid,{metadata:{...hit.entry.metadata,date:{...hit.entry.metadata.date,modified:new Date(),accessed:new Date()}}});}catch{}
       }else{
         if(hit&&!isDirEntry(hit.entry))continue;
         try{childUuids=[...uuidPath,mods.createDirectory(uuidPath,{name,data:{},metadata:dirMeta(new Date())})];}
@@ -108,7 +108,7 @@ const pullDir=async(FS,wasmPath,uuidPath)=>{
           originalCreator:prev.originalCreator,
           typeof:{system:prev.typeof.system,directory:false,executable:prev.typeof.executable||isExec},
         };
-        try{mods.modifyFilesysteObjectAttributes(uuidPath,hit.uuid,{data,metadata:meta});}catch{}
+        try{mods.modifyFilesystemObjectAttributes(uuidPath,hit.uuid,{data,metadata:meta});}catch{}
       }else{
         if(hit&&isDirEntry(hit.entry))continue;
         const{name:baseName,type}=splitName(name);

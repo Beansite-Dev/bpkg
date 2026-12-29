@@ -272,7 +272,7 @@ const install=async(entry,db,old)=>{
       const dir=ensureDir(dest);
       const existing=findFile(dir,file.name);
       if(existing){
-        mods.modifyFilesysteObjectAttributes(dir,existing,{data,metadata:fileMetadata(dest[0]==="bin")});
+        mods.modifyFilesystemObjectAttributes(dir,existing,{data,metadata:fileMetadata(dest[0]==="bin")});
       }else{
         mods.createFile(dir,{name,type,data,metadata:fileMetadata(dest[0]==="bin")});
         created.push(`/${[...dest,file.name].join("/")}`);

@@ -64,7 +64,7 @@ const save=()=>{
       id=findId(dirUuids,fileName);
     if(id){
       const old=mods.getFilesystemObjectInfo(dirUuids,id).metadata;
-      mods.modifyFilesysteObjectAttributes(dirUuids,id,{data,metadata:{...old,date:{...old.date,modified:now,accessed:now}}});
+      mods.modifyFilesystemObjectAttributes(dirUuids,id,{data,metadata:{...old,date:{...old.date,modified:now,accessed:now}}});
     }else{
       mods.createFile(dirUuids,{name,type,data,metadata:{
         access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:false,guests:false}},

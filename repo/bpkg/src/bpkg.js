@@ -5,6 +5,7 @@ const barWidth=20;
 const barSymbols={fill:"█",empty:"░"};//█░ or #-
 const barWrapperSymbols={start:"║",end:"║"};// [] or ||
 const circleIcon=["◢","◣","◤","◥"];
+const failIcon="✗"
 const throttleMs=50;
 const statusColors={ok:"Green",warn:"Yellow",info:"Cyan",dim:"Gray",bad:"Red"};
 const aliases={i:"install",u:"update",r:"remove",h:"help",v:"version",l:"list",q:"list",query:"list"};
@@ -13,12 +14,12 @@ const{mods,cwd}=mbshBridge;
 const{parsePath,parseLog}=mbshBridge.lib;
 const{setLogs}=mbshBridge;
 const hasLive=typeof setLogs==="function";
-const paint=(clr,s)=>`\\${clr}${s}\\End`;
-const log=(m)=>mbshBridge.console.log(m);
-const err=(m)=>log(`\\n\\bgBlack\\RedError:\\End ${m}`);
-const warn=(m)=>log(paint(statusColors.warn,m));
-const msg=(e)=>e instanceof Error?e.message:String(e);
-const ver=(v)=>v.join(".");
+const paint=(color,str)=>`\\${color}${str}\\End`;
+const log=(msg)=>mbshBridge.console.log(msg);
+const err=(msg)=>log(`\\n\\bgBlack\\RedError:\\End ${msg}`);
+const warn=(msg)=>log(paint(statusColors.warn,msg));
+const getMsg=(inputStr)=>inputStr instanceof Error?inputStr.message:String(inputStr);
+const versionNum=(verArr)=>verArr.join(".");
 const versionChecker=(a,b)=>{
   for(let i=0;i<Math.max(a.length,b.length);i++){
     const d=(a[i]??0)-(b[i]??0);
@@ -26,7 +27,15 @@ const versionChecker=(a,b)=>{
   }
   return 0;
 };
-const formatBytes=(n)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+// const formatBytes=(n)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;
+const formatBytes=(n)=>{
+  switch(true){
+    case n<0: err("invalid negative file size")
+    case n<1024: return `${n} B`;
+    case n<1024**2: return `${(n/1024).toFixed(1)} KiB`;
+    default: return `${(n/1024**3).toFixed(1)} GiB`;
+  }
+}
 const shortenName=(url)=>new URL(url).pathname.split("/").filter(Boolean).slice(-2).join("/");
 const decode=(b)=>new TextDecoder().decode(b);
 const concat=(chunks,len)=>{
@@ -40,29 +49,29 @@ const concat=(chunks,len)=>{
 };
 
 const isDir=(n)=>!!n.metadata.typeof.directory;
-const fileMeta=(exec=false)=>{
+const fileMetadata=(executable=false)=>{
   const now=new Date();
   return{
     access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:false,guests:false}},
     date:{created:now,modified:now,accessed:now},
     originalCreator:"bpkg",
-    typeof:{system:false,directory:false,executable:exec},
+    typeof:{system:false,directory:false,executable},
   };
 };
-const dirMeta=()=>({...fileMeta(),originalCreator:"bpkg",typeof:{system:false,directory:true,executable:false}});
-const split=(n)=>{
-  const dot=n.lastIndexOf(".");
-  return dot>0?{name:n.slice(0,dot),type:n.slice(dot+1)}:{name:n,type:""};
+const dirMetadata=()=>({...fileMetadata(),originalCreator:"bpkg",typeof:{system:false,directory:true,executable:false}});
+const split=(fsObjectName)=>{
+  const dot=fsObjectName.lastIndexOf(".");
+  return dot>0?{name:fsObjectName.slice(0,dot),type:fsObjectName.slice(dot+1)}:{name:fsObjectName,type:""};
 };
-const findFile=(dir,n)=>{
-  const{name,type}=split(n);
-  return Object.entries(mods.getDirectoryContents(dir).data).find(([,v])=>!isDir(v)&&v.name===name&&v.type===type)?.[0];
+const findFile=(dir,fileName)=>{
+  const{name,type}=split(fileName);
+  return Object.entries(mods.getDirectoryContents(dir).data).find(([,fsObject])=>!isDir(fsObject)&&fsObject.name===name&&fsObject.type===type)?.[0];
 };
 const ensureDir=(names)=>{
   const uuids=[];
   for(const name of names){
-    const hit=Object.entries(mods.getDirectoryContents(uuids).data).find(([,v])=>isDir(v)&&v.name===name);
-    uuids.push(hit?hit[0]:mods.createDirectory(uuids,{name,data:{},metadata:dirMeta()}));
+    const hit=Object.entries(mods.getDirectoryContents(uuids).data).find(([,fsObject])=>isDir(fsObject)&&fsObject.name===name);
+    uuids.push(hit?hit[0]:mods.createDirectory(uuids,{name,data:{},metadata:dirMetadata()}));
   }
   return uuids;
 };
@@ -77,27 +86,27 @@ const writeDb=(db)=>{
   const dir=ensureDir(cfgDir);
   const id=findFile(dir,"packages.json");
   const data=JSON.stringify(db,null,2);
-  id?mods.modifyFilesysteObjectAttributes(dir,id,{data}):mods.createFile(dir,{name:"packages",type:"json",data,metadata:fileMeta()});
+  id?mods.modifyFilesystemObjectAttributes(dir,id,{data}):mods.createFile(dir,{name:"packages",type:"json",data,metadata:fileMetadata()});
 };
 const save=(db)=>{
   try{writeDb(db);}
-  catch(e){err(`could not save packages.json: ${msg(e)}`);}
+  catch(e){err(`could not save packages.json: ${getMsg(e)}`);}
 };
 const removeFiles=(paths)=>{
-  for(const p of paths){
-    const parts=parsePath(p,cwd);
-    const n=parts.pop();
+  for(const path of paths){
+    const parts=parsePath(path,cwd);
+    const name=parts.pop();
     try{
       const dir=mods.getUuidsFromDirectoryNames(parts);
-      const id=findFile(dir,n);
+      const id=findFile(dir,name);
       if(id)mods.deleteFilesystemObject(dir,id);
     }catch{}
   }
 };
-const fresh=(u)=>{
-  const x=new URL(u);
-  if(x.hostname==="raw.githubusercontent.com")x.searchParams.set("t",Date.now());
-  return x.href;
+const fresh=(url)=>{
+  url=new URL(url);
+  if(url.hostname==="raw.githubusercontent.com")url.searchParams.set("t",Date.now());
+  return url.href;
 };
 const barSegments=(label,got,total,state)=>{
   const ratio=state==="done"?1:total?Math.min(got/total,1):0;
@@ -105,44 +114,44 @@ const barSegments=(label,got,total,state)=>{
   const pct=total||state==="done"?`${Math.round(ratio*100)}% `:"";
   const info=state==="fail"?"failed":`${pct}${formatBytes(got)}`;
   return[
-    {m:`${label} ${barWrapperSymbols.start}`,clr:statusColors.dim},
-    {m:barSymbols.fill.repeat(fill),clr:state==="fail"?statusColors.bad:statusColors.ok},
-    {m:barSymbols.empty.repeat(barWidth-fill),clr:statusColors.dim},
-    {m:barWrapperSymbols.end,clr:statusColors.dim},
-    {m:` ${info}`,clr:state==="done"?statusColors.ok:statusColors.info},
-  ].filter(x=>x.m);
+    {text:`${label} ${barWrapperSymbols.start}`,color:statusColors.dim},
+    {text:barSymbols.fill.repeat(fill),color:state==="fail"?statusColors.bad:statusColors.ok},
+    {text:barSymbols.empty.repeat(barWidth-fill),color:statusColors.dim},
+    {text:barWrapperSymbols.end,color:statusColors.dim},
+    {text:` ${info}`,color:state==="done"?statusColors.ok:statusColors.info},
+  ].filter(x=>x.text);
 };
-const barText=(...a)=>barSegments(...a).map(s=>paint(s.clr,s.m)).join("");
-const barParts=(...a)=>{
-  const r=parseLog(barText(...a));
-  return Array.isArray(r)?r:[r];
+const barText=(...barInfo)=>barSegments(...barInfo).map(s=>paint(s.color,s.text)).join("");
+const barParts=(...barInfo)=>{
+  const formattedText=parseLog(barText(...barInfo));
+  return Array.isArray(formattedText)?formattedText:[formattedText];
 };
 const makeBar=(label)=>{
   if(!hasLive)return(got,total,state)=>{if(state!=="run")log(barText(label,got,total,state));};
   const first=barParts(label,0,0,"run");
   let parts=first;
   let last=0;
-  setLogs(p=>[...p,...first,{t:"nl"}]);
+  setLogs(logs=>[...logs,...first,{t:"nl"}]);
   return(got,total,state)=>{
     const now=Date.now();
     if(state==="run"&&now-last<throttleMs)return;
     last=now;
     const prev=parts;
     if(state!=="run"){
-      setLogs(p=>{
-        const i=p.indexOf(prev[0]);
-        if(i<0)return p;
-        const nl=p[i+prev.length]?.t==="nl"?1:0;
-        return[...p.slice(0,i),...p.slice(i+prev.length+nl)];
+      setLogs(logs=>{
+        const i=logs.indexOf(prev[0]);
+        if(i<0)return logs;
+        const nl=logs[i+prev.length]?.t==="nl"?1:0;
+        return[...logs.slice(0,i),...logs.slice(i+prev.length+nl)];
       });
       log(barText(label,got,total,state));
       return;
     }
     const next=barParts(label,got,total,state);
     parts=next;
-    setLogs(p=>{
-      const i=p.indexOf(prev[0]);
-      return i<0?p:[...p.slice(0,i),...next,...p.slice(i+prev.length)];
+    setLogs(logs=>{
+      const i=logs.indexOf(prev[0]);
+      return i<0?logs:[...logs.slice(0,i),...next,...logs.slice(i+prev.length)];
     });
   };
 };
@@ -154,23 +163,23 @@ const makeCircle=(label)=>{
   if(!hasLive){
     return(state)=>{
       if(!started){started=true;log(`${paint(statusColors.info,circleIcon[0])} ${label}`);}
-      if(state==="fail")log(`${paint(statusColors.bad,"✗")} ${label}`);
+      if(state==="fail")log(`${paint(statusColors.bad,failIcon)} ${label}`);
     };
   }
   parts=parseLog(`${paint(statusColors.info,circleIcon[0])} ${label}`);
   if(!Array.isArray(parts))parts=[parts];
-  setLogs(p=>[...p,...parts,{t:"nl"}]);
+  setLogs(logs=>[...logs,...parts,{t:"nl"}]);
   return(state)=>{
     const now=Date.now();
     const prev=parts;
     if(state!=="run"){
-      setLogs(p=>{
-        const i=p.indexOf(prev[0]);
-        if(i<0)return p;
-        const nl=p[i+prev.length]?.t==="nl"?1:0;
-        return[...p.slice(0,i),...p.slice(i+prev.length+nl)];
+      setLogs(logs=>{
+        const previousIndex=logs.indexOf(prev[0]);
+        if(previousIndex<0)return logs;
+        const nl=logs[previousIndex+prev.length]?.t==="nl"?1:0;
+        return[...logs.slice(0,previousIndex),...logs.slice(previousIndex+prev.length+nl)];
       });
-      if(state==="fail")log(`${paint(statusColors.bad,"✗")} ${label}`);
+      if(state==="fail")log(`${paint(statusColors.bad,failIcon)} ${label}`);
       return;
     }
     if(now-last<throttleMs)return;
@@ -179,9 +188,9 @@ const makeCircle=(label)=>{
     const next=parseLog(`${paint(statusColors.info,circleIcon[idx])} ${label}`);
     const nextArr=Array.isArray(next)?next:[next];
     parts=nextArr;
-    setLogs(p=>{
-      const i=p.indexOf(prev[0]);
-      return i<0?p:[...p.slice(0,i),...nextArr,...p.slice(i+prev.length)];
+    setLogs(logs=>{
+      const previousIndex=logs.indexOf(prev[0]);
+      return previousIndex<0?logs:[...logs.slice(0,previousIndex),...nextArr,...logs.slice(previousIndex+prev.length)];
     });
   };
 };
@@ -231,18 +240,18 @@ const loadPkgs=async()=>{
     log(`source ${paint(statusColors.info,source)}`);
     try{
       const data=await getJson(source);
-      const items=await Promise.all(data.pkgs.map(async x=>{
+      const items=await Promise.all(data.pkgs.map(async url=>{
         try{
-          const target=new URL(x,source).href;
+          const target=new URL(url,source).href;
           const pkg=await getJson(target);
-          return{source,path:x,target,pkg};
+          return{source,path:url,target,pkg};
         }catch(e){
-          warn(`skipping ${x}: ${msg(e)}`);
+          warn(`skipping ${url}: ${getMsg(e)}`);
         }
       }));
       out.push(...items.filter(Boolean));
     }catch(e){
-      err(`could not load source ${source}: ${msg(e)}`);
+      err(`could not load source ${source}: ${getMsg(e)}`);
     }
   }
   updateCircle("done");
@@ -257,18 +266,18 @@ const install=async(entry,db,old)=>{
   const written=[];
   const created=[];
   try{
-    for(const{f,data}of files){
-      const dest=parsePath(f.destination,cwd);
-      const{name,type}=split(f.name);
+    for(const{f: file,data}of files){
+      const dest=parsePath(file.destination,cwd);
+      const{name,type}=split(file.name);
       const dir=ensureDir(dest);
-      const existing=findFile(dir,f.name);
+      const existing=findFile(dir,file.name);
       if(existing){
-        mods.modifyFilesysteObjectAttributes(dir,existing,{data,metadata:fileMeta(dest[0]==="bin")});
+        mods.modifyFilesystemObjectAttributes(dir,existing,{data,metadata:fileMetadata(dest[0]==="bin")});
       }else{
-        mods.createFile(dir,{name,type,data,metadata:fileMeta(dest[0]==="bin")});
-        created.push(`/${[...dest,f.name].join("/")}`);
+        mods.createFile(dir,{name,type,data,metadata:fileMetadata(dest[0]==="bin")});
+        created.push(`/${[...dest,file.name].join("/")}`);
       }
-      written.push(`/${[...dest,f.name].join("/")}`);
+      written.push(`/${[...dest,file.name].join("/")}`);
     }
   }catch(e){
     removeFiles(created);
@@ -277,7 +286,7 @@ const install=async(entry,db,old)=>{
   }
   if(old&&Array.isArray(old.installedFiles)){
     const keep=new Set(written);
-    removeFiles(old.installedFiles.filter(p=>!keep.has(p)));
+    removeFiles(old.installedFiles.filter(file=>!keep.has(file)));
   }
   db[pkg.name]={...pkg,source,path,installedFiles:written};
 };
@@ -298,38 +307,39 @@ const printBanner=()=>{
 const cmdHelp=()=>log("Available operations:\\n  - install *package* (alias i)\\n  - update *package* (alias u)\\n  - remove *package* (alias r)\\n  - version *package* (alias v)\\n  - --version\\n  - list *operation* (alias q/l)");
 const cmdInstall=async(op,args)=>{
   const force=args.includes("--force");
-  const reqs=args.filter(a=>!a.startsWith("--"));
+  const reqs=args.filter(arg=>!arg.startsWith("--"));
   const db=readJson("packages.json",{});
   const names=reqs.length?reqs:op==="update"?Object.keys(db):[];
   if(!names.length){
     err(op==="update"?"no packages installed":"no packages specified");
     return;
   }
-  const r=await loadPkgs();
+  const pkgs=await loadPkgs();
   log(paint(statusColors.ok,"synced"));
-  const pick=(n,old)=>r.find(x=>x.pkg.name===n&&x.source===old?.source)??r.find(x=>x.pkg.name===n);
-  const missing=names.filter(n=>!pick(n,db[n]));
+  const pick=(name,old)=>pkgs.find(pkg=>pkg.pkg.name===name&&pkg.source===old?.source)??pkgs.find(pkg=>pkg.pkg.name===name);
+  const missing=names.filter(pkg=>!pick(pkg,db[pkg]));
   if(missing.length){
     err(`package${missing.length>1?"s":""} not found: ${missing.join(", ")}`);
     return;
   }
-  for(const n of names){
-    const old=db[n];
-    const entry=pick(n,old);
-    const v=entry.pkg.version;
+  for(const name of names){
+    const old=db[name];
+    const entry=pick(name,old);
+    const version=entry.pkg.version;
     if(op==="update"&&!old){
-      err(`${n} is not installed`);
+      err(`${name} is not installed`);
       continue;
     }
-    log(paint(statusColors.dim,`${n}: installed ${old?ver(old.version):"none"}, available ${ver(v)} (${entry.source})`));
-    if(old&&!force&&versionChecker(v,old.version)<=0){
-      log(`${paint(statusColors.info,`${n}@${ver(old.version)}`)} is up to date`);
+    log(paint(statusColors.dim,`${name}: installed ${old?versionNum(old.version):"none"}, available ${versionNum(version)} (${entry.source})`));
+    if(old&&!force&&versionChecker(version,old.version)<=0){
+      log(`${paint(statusColors.info,`${name}@${versionNum(old.version)}`)} is up to date`);
       continue;
     }
     try{
       await install(entry,db,old);
-      log(old?`${paint(statusColors.ok,"Updated")} ${paint(statusColors.info,n)} ${ver(old.version)} -> ${paint(statusColors.ok,ver(v))}`:`${paint(statusColors.ok,"Installed")} ${paint(statusColors.info,`${n}@${ver(v)}`)}`);
-    }catch(e){err(`failed to install ${n}: ${msg(e)}`);}
+      log(old?`${paint(statusColors.ok,"Updated")} ${paint(statusColors.info,name)} ${versionNum(old.version)} -> ${paint(statusColors.ok,versionNum(version))}`:
+      `${paint(statusColors.ok,"Installed")} ${paint(statusColors.info,`${name}@${versionNum(version)}`)}`);
+    }catch(e){err(`failed to install ${name}: ${getMsg(e)}`);}
   }
   save(db);
 };
@@ -340,16 +350,16 @@ const cmdRemove=(args)=>{
     return;
   }
   let changed=false;
-  for(const n of args){
-    const old=db[n];
+  for(const arg of args){
+    const old=db[arg];
     if(!old){
-      err(`${n} is not installed`);
+      err(`${arg} is not installed`);
       continue;
     }
     removeFiles(old.installedFiles);
-    delete db[n];
+    delete db[arg];
     changed=true;
-    log(`${paint(statusColors.ok,"Removed")} ${paint(statusColors.info,`${n}@${ver(old.version)}`)}`);
+    log(`${paint(statusColors.ok,"Removed")} ${paint(statusColors.info,`${arg}@${versionNum(old.version)}`)}`);
   }
   if(changed)save(db);
 };
@@ -360,19 +370,19 @@ const cmdVersion=(args)=>{
     err("no package specified");
     return;
   }
-  for(const n of args){
-    const info=db[n];
+  for(const arg of args){
+    const info=db[arg];
     if(!info){
-      err(`Package ${n} is not installed`);
+      err(`Package ${arg} is not installed`);
       continue;
     }
-    log(paint(statusColors.info,`${n}@${ver(info.version)}`));
+    log(paint(statusColors.info,`${arg}@${versionNum(info.version)}`));
   }
 };
 const cmdList=async(args)=>{
   if(!args.length){
     log("Available operations");
-    for(const n of listOps)log(n);
+    for(const listOp of listOps)log(listOp);
     return;
   }
   const bad=args.find(n=>!listOps.includes(n));
@@ -389,21 +399,21 @@ const cmdList=async(args)=>{
     log("  Lists any packages on the bpkg database that are not installed");
     return;
   }
-  const installed=readJson("packages.json",{});
+  const installedPkgs=readJson("packages.json",{});
   if(args.includes("--installed")){
     log("Installed Packages:");
-    for(const n in installed)log(paint(statusColors.info,`${n}@${ver(installed[n].version)}`));
+    for(const pkg in installedPkgs)log(paint(statusColors.info,`${pkg}@${versionNum(installedPkgs[pkg].version)}`));
   }
   if(!args.includes("--all")&&!args.includes("--notinstalled"))return;
   const data=await getJson(defaultSource);
   const names=data.pkgs.map(pkgNameFromPath);
   if(args.includes("--all")){
     log("All Packages:");
-    for(const n of names)log(paint(statusColors.info,n));
+    for(const name of names)log(paint(statusColors.info,name));
   }
   if(args.includes("--notinstalled")){
     log("Not Installed Packages:");
-    for(const n of names)if(!installed[n])log(paint(statusColors.info,n));
+    for(const name of names)if(!installedPkgs[name])log(paint(statusColors.info,name));
   }
 };
 const commands={
