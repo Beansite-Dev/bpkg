@@ -10,7 +10,7 @@ const getMsg=(inputStr)=>inputStr instanceof Error?inputStr.message:String(input
 const replaceBackslashes=(str)=>String(str).replace(/\\/g,"/");
 const isDir=(inputFsObject)=>!!inputFsObject.metadata.typeof.directory;
 const fileMetadata=(date)=>{ //returns metadata object after checking if date is valid
-  if(!date instanceof Date||isNaN(date)) date=new Date();
+  if(!(date instanceof Date)||isNaN(date)) date=new Date();
   return{
     access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:false,guests:false}},
     date:{created:date,modified:date,accessed:date},
