@@ -9,7 +9,6 @@
   - name this pkg smth like mbshInterface or smth like that -z
 
 ### Fix Readability
-- nano
 - ncdu
 
 ### beanzip
