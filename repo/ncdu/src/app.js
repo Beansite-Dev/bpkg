@@ -3,13 +3,13 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Redncdu: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
-const msg=(e)=>e instanceof Error?e.message:String(e);
+const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
+const getMsg=(str)=>str instanceof Error?str.message:String(str);
 const clamp=(n,a,b)=>Math.min(Math.max(n,a),b);
-const varValue=(name)=>Array.isArray(vars)?vars.find(v=>v?.name===name)?.value:vars?.[name];
-const parseSize=(v)=>{
-  if(typeof v==="number")return Number.isFinite(v)&&v>=0?v:null;
-  const m=String(v??"").trim().match(/^([\d.]+)\s*([kmgt]?)(?:i?b)?$/i);
+const varValue=(name)=>Array.isArray(vars)?vars.find(value=>value?.name===name)?.value:vars?.[name];
+const parseSize=(size)=>{
+  if(typeof size==="number")return Number.isFinite(size)&&size>=0?size:null;
+  const m=String(size??"").trim().match(/^([\d.]+)\s*([kmgt]?)(?:i?b)?$/i);
   if(!m)return null;
   const n=Number(m[1]);
   if(!Number.isFinite(n)||n<0)return null;
@@ -17,7 +17,7 @@ const parseSize=(v)=>{
 };
 const maxStorage=parseSize(varValue("maxStorage"))??500*1024*1024;
 if(!Object.hasOwn(vars,"screenX")||!Object.hasOwn(vars,"screenY")){
-  setLogs(x=>[...x,{t:"nl"},{t:"l",m:"ncdu: couldn't get screen dimensions",clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"ncdu: couldn't get screen dimensions",clr:"Red"},{t:"nl"}]);
   return;
 }
 const cols=Math.max(24,Number(vars.screenX)||80);
@@ -25,26 +25,26 @@ const rows=Math.max(8,Number(vars.screenY)||24);
 const bodyRows=rows-3;
 const barW=Math.max(4,Math.min(12,cols-34));
 const units=["B","KiB","MiB","GiB","TiB"];
-const fmtSize=(n)=>{
-  let v=Math.max(0,n),i=0;
-  while(v>=1024&&i<units.length-1){v/=1024;i++;}
-  return i===0?`${Math.round(v)} B`:`${v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2)} ${units[i]}`;
+const fmtSize=(bytes)=>{
+  let scaledSize=Math.max(0,bytes),unitIndex=0;
+  while(scaledSize>=1024&&unitIndex<units.length-1){scaledSize/=1024;unitIndex++;}
+  return unitIndex===0?`${Math.round(scaledSize)} B`:`${scaledSize>=100?scaledSize.toFixed(0):scaledSize>=10?scaledSize.toFixed(1):scaledSize.toFixed(2)} ${units[unitIndex]}`;
 };
-const trunc=(s,n)=>s.length<=n?s:n.length<=3?s.slice(0,n):s.slice(0,n-3)+"...";
+const trunc=(text,maxLength)=>text.length<=maxLength?text:maxLength<=3?text.slice(0,maxLength):text.slice(0,maxLength-3)+"...";
 const enc=new TextEncoder();
-const dataSize=(d)=>{
-  if(d instanceof Blob)return d.size;
-  if(typeof d==="string")return enc.encode(d).length;
-  return d==null?0:enc.encode(String(d)).length;
+const dataSize=(data)=>{
+  if(data instanceof Blob)return data.size;
+  if(typeof data==="string")return enc.encode(data).length;
+  return data==null?0:enc.encode(String(data)).length;
 };
-const sizeOf=(e)=>
-  e.metadata.typeof.directory
-    ?Object.values(e.data??{}).reduce((a,c)=>a+sizeOf(c),0)
-    :dataSize(e.data);
-const labelOf=(e)=>{
-  if(e.metadata.typeof.directory)return e.name;
-  const t=e.type??"";
-  return t?`${e.name}.${t}`:e.name;
+const sizeOf=(entry)=>
+  entry.metadata.typeof.directory
+    ?Object.values(entry.data??{}).reduce((total,child)=>total+sizeOf(child),0)
+    :dataSize(entry.data);
+const labelOf=(entry)=>{
+  if(entry.metadata.typeof.directory)return entry.name;
+  const type=entry.type??"";
+  return type?`${entry.name}.${type}`:entry.name;
 };
 const base=[...initialLogs];
 const handleBase=[{t:"nl"}];
@@ -59,17 +59,17 @@ try{
   path=args[1]?parsePath(args[1],cwd):[...cwd];
   mods.getDirectoryContents(mods.getUuidsFromDirectoryNames(path));
 }catch(e){
-  setLogs(x=>[...x,{t:"nl"},{t:"l",m:`ncdu: ${msg(e)}`,clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:`ncdu: ${getMsg(e)}`,clr:"Red"},{t:"nl"}]);
   return;
 }
 const pathLabel=()=>"/"+path.join("/");
 const load=()=>{
   const dir=mods.getDirectoryContents(mods.getUuidsFromDirectoryNames(path));
-  entries=Object.values(dir.data).map(e=>({e,
-    dir:!!e.metadata.typeof.directory,
-    name:labelOf(e),
-    size:sizeOf(e),
-  })).sort((a,b)=>b.size-a.size||a.name.localeCompare(b.name));
+  entries=Object.values(dir.data).map(entry=>({e: entry,
+    dir:!!entry.metadata.typeof.directory,
+    name:labelOf(entry),
+    size:sizeOf(entry),
+  })).sort((entryA,entryB)=>entryB.size-entryA.size||entryA.name.localeCompare(entryB.name));
   dirTotal=entries.reduce((a,x)=>a+x.size,0);
   used=sizeOf(mods.getFileSystem());
   list=path.length?[{parent:true,name:"../",dir:true,size:0},...entries]:[...entries];
@@ -114,7 +114,7 @@ const handle=(key)=>{
   if(key==="r"){message="";load();return;}
 };
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`ncdu 1.4.18   ${pathLabel()}`,"BrightWhite","#009080");
+const header=()=>bar(`ncdu 1   ${pathLabel()}`,"BrightWhite","#009080");
 const footer=()=>bar(message||"Arrows move   Enter open   Backspace up   r refresh   Ctrl+X exit","White","#009080");
 const status=()=>{
   const pct=maxStorage>0?Math.round((used/maxStorage)*100):100;
@@ -156,21 +156,21 @@ const render=()=>{
   if(cursor>=top+bodyRows)top=cursor-bodyRows+1;
   top=clamp(top,0,Math.max(0,list.length-bodyRows));
   const body=[];
-  for(let r=0;r<bodyRows;r++){
-    const i=top+r;
-    if(i<list.length)body.push(list[i].parent?parentLine(i===cursor):bodyLine(list[i],i===cursor,dirTotal));
-    else body.push([{m:r===0&&!list.length?"(empty)":"",clr:"Gray"}]);
+  for(let screenRow=0;screenRow<bodyRows;screenRow++){
+    const listIndex=top+screenRow;
+    if(listIndex<list.length)body.push(list[listIndex].parent?parentLine(listIndex===cursor):bodyLine(list[listIndex],listIndex===cursor,dirTotal));
+    else body.push([{m:screenRow===0&&!list.length?"(empty)":"",clr:"Gray"}]);
   }
   draw([header(),...body,footer(),status()]);
 };
 load();
 render();
-let i=keyboardInputBuffer.getValue().length;
+let nextKeyIndex=keyboardInputBuffer.getValue().length;
 while(!quit&&!signal.aborted){
   await sleep(50);
   const keys=keyboardInputBuffer.getValue();
-  if(keys.length<=i)continue;
-  for(;i<keys.length;i++)handle(keys[i]);
+  if(keys.length<=nextKeyIndex)continue;
+  for(;nextKeyIndex<keys.length;nextKeyIndex++)handle(keys[nextKeyIndex]);
   if(quit||signal.aborted)break;
   render();
 }

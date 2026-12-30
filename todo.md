@@ -8,8 +8,5 @@
   - upon running bpkg install, prompt the user to install the dependencies
   - name this pkg smth like mbshInterface or smth like that -z
 
-### Fix Readability
-- ncdu
-
 ### beanzip
 - allow inserting an "extract-to" path as an argument
