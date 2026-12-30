@@ -3,6 +3,10 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
   return;
 }
+const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/nano/src/pkg.json")
+  .then(resolve=>resolve.json());
+const version=pkgInfo.version;
+const versionNum=(version)=>version.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
 const getMsg=(str)=>str instanceof Error?str.message:String(str);
 const splitName=(name)=>{
@@ -149,7 +153,7 @@ const segmentsFor=(line,lineIndex)=>{
   return[{m:before},{m:ch,bg:"#FFCC00",clr:"Black"},...(after?[{m:after}]:[])];
 };
 const bar=(text,color,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr: color,bg}];
-const header=()=>bar(`nano 2   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
+const header=()=>bar(`nano $${versionNum(version)}   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
 const footer=()=>[
   bar(message||"Ctrl+O save   Ctrl+X exit   arrows move","White","#757575"),
   bar(`line ${cursorY+1}/${lines.length}  col ${cursorX+1}  ${cols}x${rows}`,"BrightWhite","#757575"),

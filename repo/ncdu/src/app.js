@@ -1,8 +1,14 @@
+const { version } = require("react");
+
 const{setLogs,mods,dirTree,vars,lib:{parsePath},args,keyboardInputBuffer,signal,logs:initialLogs}=mbshBridge;
 if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Redncdu: this shell does not pass setLogs to scripts\\End");
   return;
 }
+const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/ncdu/src/pkg.json")
+  .then(resolve=>resolve.json());
+version = pkgInfo.version;
+versionNum=(ver)=>ver.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
 const getMsg=(str)=>str instanceof Error?str.message:String(str);
 const clamp=(n,a,b)=>Math.min(Math.max(n,a),b);
@@ -114,7 +120,7 @@ const handle=(key)=>{
   if(key==="r"){message="";load();return;}
 };
 const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`ncdu 1   ${pathLabel()}`,"BrightWhite","#009080");
+const header=()=>bar(`ncdu ${versionNum(version)}   ${pathLabel()}`,"BrightWhite","#009080");
 const footer=()=>bar(message||"Arrows move   Enter open   Backspace up   r refresh   Ctrl+X exit","White","#009080");
 const status=()=>{
   const pct=maxStorage>0?Math.round((used/maxStorage)*100):100;
