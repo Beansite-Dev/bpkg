@@ -22,6 +22,7 @@ if(!Object.hasOwn(vars,"screenX")||!Object.hasOwn(vars,"screenY")){
   setLogs(log=>[...log,{t:"nl"},{t:"l",m:"vim: failed to find screen size",clr:"Red"},{t:"nl"}]);
   return;
 }
+let editorMode="normal";
 const cols=Number(vars.screenX)||80;
 const rows=Number(vars.screenY)||24;
 const editRows=rows-1;
@@ -123,4 +124,32 @@ const newLine=()=>{
   cursorY++;
   cursorX=0;
   dirty=true;
+}
+const setEditorMode=(mode)=>{
+  editorMode=mode;
+  //more stuff here
+}
+const normalModeVimKeymap={
+  "i":()=>{setEditorMode("insert");},
+  "h":()=>{ //up
+    if(cursorY>0){cursorY--;}
+    else{cursorX=0;}
+  },
+  "l":()=>{ //down
+    if(cursorY===lines.length)cursorX=lines[cursorY].length;
+  }
+}
+const insertModeVimKeymap={
+  "Escape":()=>{setEditorMode(normal)}
+}
+const keymaps={"normal":normalModeVimKeymap,insert:insertModeVimKeymap}
+const handle=(key)=>{
+  if(keymaps[editorMode]==undefined){
+    setLogs([...initialLogs,{t:"nl"},
+      {t:"l",m:`vim: Invalid Mode: ${editorMode}`,clr:"Red"},{t:"nl"}
+    ]);
+    quit=true;
+    return;
+  }
+  keymaps[editorMode][key]();
 }
