@@ -26,7 +26,62 @@ const cols=Number(vars.screenX)||80;
 const rows=Number(vars.screenY)||24;
 const editRows=rows-1;
 const handleBase=[{t:"nl"}];
-const draw=(screen)=>setLogs([...initialLogs,...screen.flatMap((segs,rowIndex)=>[
+const draw=(screen)=>setLogs([//...base,
+  ...screen.flatMap((segs,rowIndex)=>[
   ...segs.map(s=>({t:"l",...s})),
   ...(rowIndex<screen.length-1?[{t:"nl"}]:[]),
 ]),...handleBase]);
+const fileArg=args[1];
+if(!fileArg||fileArg==="help"){
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage: vim <file>",clr:"Red"},{t:"nl"}]);
+  return;
+}
+if(fileArg==="help"){
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage:"},{t:"nl"},{t:"l",m:"nano <file>"},{t:"nl"}]);
+  return;
+}
+const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[];}})();
+let path=[];
+let dirUuids=[];
+let lines=[""];
+let cursorX=0,cursorY=0,top=0,left=0;
+let dirty=false,quit=false;
+let message="";
+try{
+  path=parsePath(fileArg,cwd);
+  dirUuids=path.length?mods.getNamesFromUuids(path.slice(0,-1)):[];
+  const name=path[path.length-1]??"";
+  const id=findId(dirUuids,name);
+  if(id){
+    const raw=mods.getFileSystemObjectInfo(dirUuids,id).data;
+    const text=typeof raw==="string"?raw:(raw instanceof Blob?await raw.text():"");
+    lines=text.length?text.replace(/\r\n?/g,"\n").split("\n"):[""];
+  }
+}catch(e){
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:getMsg(e),clr:"Red"},{t:"nl"}]);
+  return;
+}
+const fileName=path[path.length-1]??"";
+const save=()=>{
+  try{
+    const data=lines.join("\n");
+    const now=new Date();
+    const{name,type}=splitName(fileName);
+    const id=findId(dirUuids,name);
+    if(id){
+      const old=mods.getFilesystemObjectInfo(dirUuids,id).metadata;
+      mods.modifyFilesystemObjectAttributes(dirUuids,id,{data,metadata:{...old.date,modified:now,accessed:now}});
+    }else{
+      mods.createFile(dirUuids,{name,type,data,metadata:{
+        access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:false,guests:false}},
+        date:{created:now,modified:now,accessed:now},
+        originalCreator:"administrator",
+        typeof:{system:false,directory:false,executable:false}
+      }});
+    }
+    dirty=false;
+    message=`wrote ${lines.length} line${lines.length===1?"":"s"}`;
+  }catch(e){
+    message=getMsg(e);
+  }
+}
