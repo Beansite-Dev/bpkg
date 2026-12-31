@@ -97,12 +97,30 @@ const backspace=()=>{
     lines[cursorY]=lines.slice(0,cursorX-1)+line.slice(cursorX);
     cursorX--;
     dirty=true;
-  }
-  else if(cursorY>0){
+  }else if(cursorY>0){
     cursorX=lines[cursorY-1].length;
     lines[cursorY-1]=lines[cursorY-1]+lines[cursorY];
     lines.splice(cursorY,1);
     cursorY--;
     dirty=true;
   }
+}
+const del=()=>{
+  const line=lines[cursorY];
+  if(cursorX<line.length){
+    lines[cursorY]=line.slice(0,cursorX)+line.slice(cursorX+1);
+    dirty=true;
+  }else if(cursorY<lines.length){
+    lines[cursorY]=line+lines[cursorY+1];
+    lines.splice(cursorY+1,1);
+    dirty=true;
+  }
+}
+const newLine=()=>{
+  const line=lines[cursorY];
+  lines[cursorY]-line.slice(0,cursorX);
+  lines.splice(cursorY+1,0,line.slice(cursorX));
+  cursorY++;
+  cursorX=0;
+  dirty=true;
 }
