@@ -1,3 +1,4 @@
+- Make bpkg scripts Typescript
 - add python using [pyodide](https://github.com/pyodide/pyodide)
 - add htop
 - add btop
