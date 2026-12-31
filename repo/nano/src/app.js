@@ -33,7 +33,11 @@ const draw=(screen)=>setLogs([//...base,
 ]),...handleBase]);
 const fileArg=args[1];
 if(!fileArg){
-  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage: nano <file>",clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"nano: no file specified",clr:"Red"},{t:"nl"}]);
+  return;
+}
+if(fileArg==="help"){
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage:"},{t:"nl"},{t:"l",m:"nano <file>"},{t:"nl"}]);
   return;
 }
 const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[];}})();
