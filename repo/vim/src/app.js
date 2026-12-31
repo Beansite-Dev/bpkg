@@ -3,7 +3,7 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Redvim: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/vim/src/pkg.json").then(r=>r.json());
+const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/main/repo/vim/src/pkg.json").then(r=>r.json());
 const version=pkgInfo.version;
 const versionNum=(version)=>version.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
