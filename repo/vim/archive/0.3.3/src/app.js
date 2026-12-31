@@ -27,8 +27,8 @@ const cols=Number(vars.screenX)||80;
 const rows=Number(vars.screenY)||24;
 const editRows=rows-2;
 const handleBase=[{t:"nl"}];
-const cmdBarText="";
-const isInCmdBar=false;
+let cmdBarText="";
+let isInCmdBar=false;
 const draw=(screen)=>setLogs([//...base,
   ...screen.flatMap((segs,rowIndex)=>[
   ...segs.map(s=>({t:"l",...s})),
@@ -56,7 +56,7 @@ try{
   const name=path[path.length-1]??"";
   const id=findId(dirUuids,name);
   if(id){
-    const raw=mods.getFileSystemObjectInfo(dirUuids,id).data;
+    const raw=mods.getFilesystemObjectInfo(dirUuids,id).data;
     const text=typeof raw==="string"?raw:(raw instanceof Blob?await raw.text():"");
     lines=text.length?text.replace(/\r\n?/g,"\n").split("\n"):[""];
   }
@@ -70,10 +70,10 @@ const save=()=>{
     const data=lines.join("\n");
     const now=new Date();
     const{name,type}=splitName(fileName);
-    const id=findId(dirUuids,name);
+    const id=findId(dirUuids,fileName);
     if(id){
       const old=mods.getFilesystemObjectInfo(dirUuids,id).metadata;
-      mods.modifyFilesystemObjectAttributes(dirUuids,id,{data,metadata:{...old.date,modified:now,accessed:now}});
+      mods.modifyFilesystemObjectAttributes(dirUuids,id,{data,metadata:{...old,date:{...old.date,modified:now,accessed:now}}});
     }else{
       mods.createFile(dirUuids,{name,type,data,metadata:{
         access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:false,guests:false}},
@@ -98,7 +98,7 @@ const insert=(s,cmdBar=false)=>{
 const backspace=()=>{
   if(cursorX>0){
     const line=lines[cursorY];
-    lines[cursorY]=lines.slice(0,cursorX-1)+line.slice(cursorX);
+    lines[cursorY]=line.slice(0,cursorX-1)+line.slice(cursorX);
     cursorX--;
     dirty=true;
   }else if(cursorY>0){
@@ -114,7 +114,7 @@ const del=()=>{
   if(cursorX<line.length){
     lines[cursorY]=line.slice(0,cursorX)+line.slice(cursorX+1);
     dirty=true;
-  }else if(cursorY<lines.length){
+  }else if(cursorY<lines.length-1){
     lines[cursorY]=line+lines[cursorY+1];
     lines.splice(cursorY+1,1);
     dirty=true;
@@ -122,7 +122,7 @@ const del=()=>{
 }
 const newLine=()=>{
   const line=lines[cursorY];
-  lines[cursorY]-line.slice(0,cursorX);
+  lines[cursorY]=line.slice(0,cursorX);
   lines.splice(cursorY+1,0,line.slice(cursorX));
   cursorY++;
   cursorX=0;
@@ -133,34 +133,47 @@ const setEditorMode=(mode)=>{
   editorMode=mode;
 }
 const moveUp=()=>{
-  if(cursorY>0){cursorY--;}
-  else{cursorX0;}
+  if(cursorY>0){cursorY--;cursorX=Math.min(cursorX,lines[cursorY].length);}
 }
 const moveDown=()=>{
-  if(cursorY===lines.length)cursorX=lines[cursorY].length;
-  else cursorY++;
+  if(cursorY<lines.length-1){cursorY++;cursorX=Math.min(cursorX,lines[cursorY].length);}
 }
 const moveLeft=()=>{
-  if(cursorY>1&&cursorX===0){cursorY--;cursorX=lines[cursorY.length];}
-  else if(cursorX>1){cursorX--;}
+  if(cursorX>0){cursorX--;}
+  else if(cursorY>0){cursorY--;cursorX=lines[cursorY].length;}
 }
 const moveRight=()=>{
-  if(cursorX===lines[cursorY].length&&cursorY<lines.length){cursorY++;cursorX=0;}
-  else if(cursorX<lines[cursorY].length){cursorX++;}
+  if(cursorX<lines[cursorY].length){cursorX++;}
+  else if(cursorY<lines.length-1){cursorY++;cursorX=0;}
 }
 const whitespace=[" ","\t","\n","\r"];
-const toNextWordStart=()=>{while(!whitespace.includes(lines[cursorY][cursorX-1]))moveRight();}
-
-const toPreviousWordStart=()=>{while(!whitespace.includes(lines[cursorY][cursorX+1]))moveLeft();}
-const toCurrentWordEnd=()=>{while(!whitespace.includes(lines[cursorY][cursorX+1]))moveRight();}
-const toLineStart=()=>cursorX=0;
+const atEndOfLine=()=>cursorX>=lines[cursorY].length;
+const atStartOfFile=()=>cursorY===0&&cursorX===0;
+const atEndOfFile=()=>cursorY===lines.length-1&&atEndOfLine();
+const charAtCursor=()=>lines[cursorY][cursorX]??"";
+const toNextWordStart=()=>{
+  if(atEndOfFile())return;
+  moveRight();
+  while(!atEndOfFile()&&whitespace.includes(charAtCursor()))moveRight();
+}
+const toPreviousWordStart=()=>{
+  if(atStartOfFile())return;
+  moveLeft();
+  while(!atStartOfFile()&&whitespace.includes(charAtCursor()))moveLeft();
+}
+const toCurrentWordEnd=()=>{
+  if(atEndOfFile())return;
+  moveRight();
+  while(!atEndOfFile()&&!whitespace.includes(charAtCursor()))moveRight();
+}
+const toLineStart=()=>{cursorX=0;}
 const toFirstNonWhitespace=()=>{
   toLineStart();
-  while(whitespace.includes(lines[cursorY][cursorX-1]))moveRight();
+  while(!atEndOfLine()&&whitespace.includes(charAtCursor()))cursorX++;
 }
 const toLineEnd=()=>{cursorX=lines[cursorY].length;}
 const toTopOfFile=()=>{cursorY=0;cursorX=0;}
-const toBottomOfFile=()=>{cur}
+const toBottomOfFile=()=>{cursorY=lines.length-1;cursorX=lines[cursorY].length;}
 //#endregion Helpers
 //#region Keymaps
 const cmds={
@@ -192,12 +205,12 @@ const normalModeVimKeymap={
 }
 const insertModeVimKeymap={
   "Escape":()=>setEditorMode("normal"),
-  "ArrowLeft":()=>moveLeft,
-  "ArrowRight":()=>moveRight,
-  "ArrowUp":()=>moveUp,
-  "ArrowDown":()=>moveDown,
-  "Home":()=>toLineStart,
-  "End":()=>toLineEnd,
+  "ArrowLeft":()=>moveLeft(),
+  "ArrowRight":()=>moveRight(),
+  "ArrowUp":()=>moveUp(),
+  "ArrowDown":()=>moveDown(),
+  "Home":()=>toLineStart(),
+  "End":()=>toLineEnd(),
   "Backspace":()=>backspace(),
   "Delete":()=>del(),
   "Enter":()=>newLine(),
@@ -207,8 +220,33 @@ const keymaps={"normal":normalModeVimKeymap,"insert":insertModeVimKeymap}
 //#endregion Keymaps
 //#region Handlers
 const handle=(key)=>{
-  if(editorMode==="insert"&&keymaps[editorMode]&&key.length===1)insert(key);
-  keymaps[editorMode][key]();
+  if(isInCmdBar){
+    if(key==="Enter"){
+      const cmd=cmdBarText;
+      cmdBarText="";
+      isInCmdBar=false;
+      if(cmds[cmd]){message="";cmds[cmd]();}
+      else message=`E492: Not an editor command: ${cmd}`;
+      return;
+    }
+    if(key==="Escape"){cmdBarText="";isInCmdBar=false;return;}
+    if(key==="Backspace"||key==="Delete"){
+      cmdBarText=cmdBarText.slice(0,-1);
+      if(!cmdBarText.startsWith(":"))isInCmdBar=false;
+      return;
+    }
+    if(key.length===1){cmdBarText+=key;return;}
+    return;
+  }
+  if(editorMode==="normal"&&key===":"){
+    cmdBarText=":";
+    isInCmdBar=true;
+    message="";
+    return;
+  }
+  if(editorMode==="insert"&&!insertModeVimKeymap[key]&&key.length===1){message="";insert(key);return;}
+  const fn=keymaps[editorMode]?.[key];
+  if(fn){message="";fn();}
 }
 const segmentsFor=(line,lineIndex)=>{
   const view=line.slice(left,left+cols);
@@ -224,32 +262,34 @@ const commandBar=()=>bar(cmdBarText,"White","Black");
 // const footer=()=>[bar(message?`${message}${" ".repeat(cols-message.length-8)}`:`${editorMode==="insert"?
 //   "--INSERT--":""}${" ".repeat(cols-18)}${cursorX+1},${cursorY+1}`,"White","Black")];
 const footer=()=>{
-  if(message)return[bar(message+" ".repeat(cols-message.length-8)+`${cursorX+1},${cursorY+1}`,"White","Red")];
-  if(editorMode==="insert")return[bar("--INSERT--"+" ".repeat(cols-18)+`${cursorX},${cursorY}`,"White","Black")];
-  return[bar(" ".repeat(cols-8)+`${cursorX},${cursorY}`,"White,Black")];
+  const pos=`${cursorX+1},${cursorY+1}`;
+  if(message&&message.startsWith("no write"))return[bar(message+" ".repeat(Math.max(0,cols-message.length-pos.length))+pos,"White","#600000")];
+  if(message&&!message.startsWith("no write"))return[bar(message+" ").repeat(Math.max(0,cols-message.length-pos.length))+pos,"White","Black"]
+  if(editorMode==="insert")return[bar("--INSERT--"+" ".repeat(Math.max(0,cols-10-pos.length))+pos,"White","Black")];
+  return[bar(" ".repeat(Math.max(0,cols-pos.length))+pos,"White","Black")];
 }
 const render=()=>{
+  const areaRows=editRows-(isInCmdBar?1:0);
   if(cursorX<left)left=cursorX;
   if(cursorX>=left+cols)left=cursorX-cols+1;
   if(cursorY<top)top=cursorY;
-  if(cursorY>=top+editRows)top=cursorY-editRows+1;
+  if(cursorY>=top+areaRows)top=cursorY-areaRows+1;
   const area=[];
-  for(let row=0;row<editRows;row++){
+  for(let row=0;row<areaRows;row++){
     const i=top+row;
     area.push(i<lines.length?segmentsFor(lines[i],i):[]);
   }
-  draw([header(),...area,...footer()]);
+  draw([...area,...(isInCmdBar?[commandBar()]:[]),...footer()]);
 }
 render();
-let nextKeyIndex=keyboardInputBuffer.getValue();
+let nextKeyIndex=keyboardInputBuffer.getValue().length;
 while(!quit&&!signal.aborted){
   await sleep(50);
-  isInCmdBar=cmdBarText[0]===":";
   const keys=keyboardInputBuffer.getValue();
   if(keys.length<=nextKeyIndex)continue;
   for(;nextKeyIndex<keys.length;nextKeyIndex++)handle(keys[nextKeyIndex]);
   if(quit||signal.aborted)break;
   render();
 }
-if(signal.aborted)setLogs([...base,{t:"nl"}]);
-else setLogs([...base,{t:"nl"},{t:"l",m:`vim: closed ${fileName}`, clr:"Gray"},{t:"nl"}]);
+if(signal.aborted)setLogs([...handleBase]);
+else setLogs([...handleBase,{t:"l",m:`vim: closed ${fileName}`, clr:"Gray"},{t:"nl"}]);
