@@ -1,7 +1,6 @@
 - add python using [pyodide](https://github.com/pyodide/pyodide)
 - add htop
 - add btop
-- add vim
 - patch neofetch to use shell vars
 - Dependencies?
   - some functions declarations , like getMsg(), err(), warn(), and others are repeated in each file
