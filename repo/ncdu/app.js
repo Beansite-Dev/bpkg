@@ -1,14 +1,11 @@
-const { version } = require("react");
 
 const{setLogs,mods,dirTree,vars,lib:{parsePath},args,keyboardInputBuffer,signal,logs:initialLogs}=mbshBridge;
 if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Redncdu: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/ncdu/src/pkg.json")
-  .then(resolve=>resolve.json());
-version = pkgInfo.version;
-versionNum=(ver)=>ver.join(".");
+const version=pkg.version;
+const versionNum=(ver)=>ver.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
 const getMsg=(str)=>str instanceof Error?str.message:String(str);
 const clamp=(n,a,b)=>Math.min(Math.max(n,a),b);
