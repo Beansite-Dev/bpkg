@@ -6,6 +6,7 @@
     "./bpkg/pkg.json",
     "./beanzip/pkg.json",
     "./ncdu/pkg.json",
-    "./git/pkg.json"
+    "./git/pkg.json",
+    "./vim/pkg.json"
   ]
 }
