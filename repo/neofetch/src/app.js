@@ -7,7 +7,7 @@ mbshBridge.console.log("         \\Red%%%%%\\End       \\Cyanadminstrator\\End@\
 mbshBridge.console.log("        \\Red% %%%%%\\End      ----------------------");
 mbshBridge.console.log("  \\Cyan%%%%%%\\End\\Red%% %%%%%\\End     \\CyanOS: \\EndBeansite Experimental Project 9.0");
 mbshBridge.console.log(" \\Cyan%%%%% %%\\End\\Red%%%%%%%%\\End    \\CyanHost: \\EndWeb");
-mbshBridge.console.log("\\Cyan%%%%% %%\\End  \\Red%%%%%%%\\End    \\CyanKernal: \\End9.14-zen");
+mbshBridge.console.log("\\Cyan%%%%% %%\\End  \\Red%%%%%%%\\End    \\CyanKernel: \\End9.14-zen");
 mbshBridge.console.log(`\\Cyan%%%%%%\\End    \\Red%%%%%%\\End     \\CyanUptime: \\End${formatMs(performance.now())}`);
 mbshBridge.console.log(`\\Cyan%%%%%%\\End \\Green%%%%\\End\\Red%%%%\\End      \\CyanPackages: \\End${String(pkgnum)} (bpkg)`);
 mbshBridge.console.log("  \\Cyan%%%\\End \\Green%   %%%%%%%\\End    \\CyanShell: \\EndMbsh 7.2");
