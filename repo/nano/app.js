@@ -3,8 +3,7 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/main/repo/nano/src/pkg.json").then(r=>r.ok?r.json():{version:[2,12,87]}).catch(()=>({version:[2,12,87]}));
-const version=pkgInfo.version;
+const version=pkg.version;
 const versionNum=(version)=>version.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
 const getMsg=(str)=>str instanceof Error?str.message:String(str);

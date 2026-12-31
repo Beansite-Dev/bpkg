@@ -1,11 +1,11 @@
 const defaultSource="https://raw.githubusercontent.com/Beansite-Dev/bpkg/main/repo/pkglist.json";
-const verNum=[4,9,49];
+const verNum=pkg.version;
 const cfgDir=[".config","bpkg"];
 const barWidth=20;
 const barSymbols={fill:"█",empty:"░"};//█░ or #-
 const barWrapperSymbols={start:"║",end:"║"};// [] or ||
 const circleIcon=["◢","◣","◤","◥"];
-const failIcon="✗"
+const failIcon="✗";
 const throttleMs=50;
 const statusColors={ok:"Green",warn:"Yellow",info:"Cyan",dim:"Gray",bad:"Red"};
 const aliases={i:"install",u:"update",r:"remove",h:"help",v:"version",l:"list",q:"list",query:"list"};
@@ -257,7 +257,13 @@ const loadPkgs=async()=>{
   updateCircle("done");
   return out;
 };
-const download=({pkg,target})=>Promise.all(pkg.bundledFiles.map(async f=>({f,data:await getText(new URL(f.src,target).href)})));
+const download=({pkg,target})=>Promise.all(pkg.bundledFiles.map(async f=>{
+  const data=await getText(new URL(f.src,target).href);
+  const {type}=split(f.name);
+  if(type!=="js")return{f,data};
+  const pkgData={...pkg,versionNumber:Array.isArray(pkg.version)?pkg.version.join("."):String(pkg.version??"")};
+  return{f,data:`const pkg=${JSON.stringify(pkgData)};\n${data}`};
+}));
 let bpkgOpLock=Promise.resolve();
 const withBpkgLock=async(fn)=>{const prev=bpkgOpLock;let release;bpkgOpLock=new Promise(res=>{release=res;});await prev;try{return await fn();}finally{release();}};
 const install=async(entry,db,old)=>{
