@@ -1,7 +1,6 @@
 - add python using [pyodide](https://github.com/pyodide/pyodide)
 - add htop
 - add btop
-- patch neofetch to use shell vars
 - Dependencies?
   - some functions declarations , like getMsg(), err(), warn(), and others are repeated in each file
   - we should make a new package that contains those functions, that pkg will be a dependency to other pkgs
