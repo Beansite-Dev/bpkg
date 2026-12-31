@@ -3,15 +3,14 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/nano/src/pkg.json")
-  .then(resolve=>resolve.json());
+const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/nano/src/pkg.json").then(r=>r.json());
 const version=pkgInfo.version;
 const versionNum=(version)=>version.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
 const getMsg=(str)=>str instanceof Error?str.message:String(str);
 const splitName=(name)=>{
-  const d=name.lastIndexOf(".");
-  return d>0?{name:name.slice(0,d),type:name.slice(d+1)}:{name:name,type:""};
+  const dotIndex=name.lastIndexOf(".");
+  return dotIndex>0?{name:name.slice(0,dotIndex),type:name.slice(dotIndex+1)}:{name:name,type:""};
 };
 const findId=(dir,fileName)=>{
   const{name,type}=splitName(fileName);
