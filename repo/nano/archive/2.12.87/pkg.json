@@ -1,6 +1,6 @@
 {
   "name":"nano",
-  "version":[1,8,52],
+  "version":[2,12,87],
   "bundledFiles":[
     {
       "src":"./app.js",

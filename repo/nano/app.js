@@ -3,20 +3,23 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
-const msg=(e)=>e instanceof Error?e.message:String(e);
-const splitName=(n)=>{
-  const d=n.lastIndexOf(".");
-  return d>0?{name:n.slice(0,d),type:n.slice(d+1)}:{name:n,type:""};
+const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/main/repo/nano/src/pkg.json").then(r=>r.ok?r.json():{version:[2,12,87]}).catch(()=>({version:[2,12,87]}));
+const version=pkgInfo.version;
+const versionNum=(version)=>version.join(".");
+const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
+const getMsg=(str)=>str instanceof Error?str.message:String(str);
+const splitName=(name)=>{
+  const dotIndex=name.lastIndexOf(".");
+  return dotIndex>0?{name:name.slice(0,dotIndex),type:name.slice(dotIndex+1)}:{name:name,type:""};
 };
-const findId=(dir,n)=>{
-  const{name,type}=splitName(n);
+const findId=(dir,fileName)=>{
+  const{name,type}=splitName(fileName);
   const hit=Object.entries(mods.getDirectoryContents(dir).data)
-    .find(([,v])=>!v.metadata.typeof.directory&&v.name===name&&(v.type??"")===type);
+    .find(([,entry])=>!entry.metadata.typeof.directory&&entry.name===name&&(entry.type??"")===type);
   return hit?.[0];
 };
 if(!Object.hasOwn(vars,"screenX")||!Object.hasOwn(vars,"screenY")){
-  setLogs(x=>[...x,{t:"nl"},{t:"l",m:"nano: couldn't get screen dimensions",clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"nano: couldn't get screen dimensions",clr:"Red"},{t:"nl"}]);
   return;
 }
 const cols=Math.max(20,Number(vars.screenX)||80);
@@ -24,20 +27,21 @@ const rows=Math.max(6,Number(vars.screenY)||24);
 const editRows=rows-3;
 const base=[...initialLogs];
 const handleBase=[{t:"nl"}];
-const draw=(screen)=>setLogs([...base,...screen.flatMap((segs,i)=>[
+const draw=(screen)=>setLogs([//...base,
+  ...screen.flatMap((segs,rowIndex)=>[
   ...segs.map(s=>({t:"l",...s})),
-  ...(i<screen.length-1?[{t:"nl"}]:[]),
+  ...(rowIndex<screen.length-1?[{t:"nl"}]:[]),
 ]),...handleBase]);
 const fileArg=args[1];
 if(!fileArg){
-  setLogs(x=>[...x,{t:"nl"},{t:"l",m:"Usage: nano <file>",clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage: nano <file>",clr:"Red"},{t:"nl"}]);
   return;
 }
 const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[];}})();
 let path=[],
   dirUuids=[],
   lines=[""],
-  cx=0,cy=0,top=0,left=0,
+  cursorX=0,cursorY=0,top=0,left=0,
   dirty=false,quit=false,discard=false,
   message="";
 try{
@@ -51,7 +55,7 @@ try{
     lines=text.length?text.replace(/\r\n?/g,"\n").split("\n"):[""];
   }
 }catch(e){
-  setLogs(x=>[...x,{t:"nl"},{t:"l",m:`nano: ${msg(e)}`,clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:`nano: ${getMsg(e)}`,clr:"Red"},{t:"nl"}]);
   return;
 }
 const fileName=path[path.length-1]??"[No Name]";
@@ -75,46 +79,46 @@ const save=()=>{
     dirty=false;
     message=`saved ${lines.length} line${lines.length===1?"":"s"} to ${fileName}`;
   }catch(e){
-    message=`save failed: ${msg(e)}`;
+    message=`save failed: ${getMsg(e)}`;
   }
 };
 const insert=(s)=>{
-  const line=lines[cy];
-  lines[cy]=line.slice(0,cx)+s+line.slice(cx);
-  cx+=s.length;
+  const line=lines[cursorY];
+  lines[cursorY]=line.slice(0,cursorX)+s+line.slice(cursorX);
+  cursorX+=s.length;
   dirty=true;
 };
 const backspace=()=>{
-  if(cx>0){
-    const line=lines[cy];
-    lines[cy]=line.slice(0,cx-1)+line.slice(cx);
-    cx--;
+  if(cursorX>0){
+    const line=lines[cursorY];
+    lines[cursorY]=line.slice(0,cursorX-1)+line.slice(cursorX);
+    cursorX--;
     dirty=true;
-  }else if(cy>0){
-    cx=lines[cy-1].length;
-    lines[cy-1]=lines[cy-1]+lines[cy];
-    lines.splice(cy,1);
-    cy--;
+  }else if(cursorY>0){
+    cursorX=lines[cursorY-1].length;
+    lines[cursorY-1]=lines[cursorY-1]+lines[cursorY];
+    lines.splice(cursorY,1);
+    cursorY--;
     dirty=true;
   }
 };
 const del=()=>{
-  const line=lines[cy];
-  if(cx<line.length){
-    lines[cy]=line.slice(0,cx)+line.slice(cx+1);
+  const line=lines[cursorY];
+  if(cursorX<line.length){
+    lines[cursorY]=line.slice(0,cursorX)+line.slice(cursorX+1);
     dirty=true;
-  }else if(cy<lines.length-1){
-    lines[cy]=line+lines[cy+1];
-    lines.splice(cy+1,1);
+  }else if(cursorY<lines.length-1){
+    lines[cursorY]=line+lines[cursorY+1];
+    lines.splice(cursorY+1,1);
     dirty=true;
   }
 };
 const newline=()=>{
-  const line=lines[cy];
-  lines[cy]=line.slice(0,cx);
-  lines.splice(cy+1,0,line.slice(cx));
-  cy++;
-  cx=0;
+  const line=lines[cursorY];
+  lines[cursorY]=line.slice(0,cursorX);
+  lines.splice(cursorY+1,0,line.slice(cursorX));
+  cursorY++;
+  cursorX=0;
   dirty=true;
 };
 const handle=(key)=>{
@@ -127,12 +131,12 @@ const handle=(key)=>{
     return;
   }
   if(key==="Ctrl+o"){save();return;}
-  if(key==="ArrowLeft"){cx>0?cx--:cy>0&&(cy--,cx=lines[cy].length);return;}
-  if(key==="ArrowRight"){cx<lines[cy].length?cx++:cy<lines.length-1&&(cy++,cx=0);return;}
-  if(key==="ArrowUp"){cy>0&&(cy--,cx=Math.min(cx,lines[cy].length));return;}
-  if(key==="ArrowDown"){cy<lines.length-1&&(cy++,cx=Math.min(cx,lines[cy].length));return;}
-  if(key==="Home"){cx=0;return;}
-  if(key==="End"){cx=lines[cy].length;return;}
+  if(key==="ArrowLeft"){cursorX>0?cursorX--:cursorY>0&&(cursorY--,cursorX=lines[cursorY].length);return;}
+  if(key==="ArrowRight"){cursorX<lines[cursorY].length?cursorX++:cursorY<lines.length-1&&(cursorY++,cursorX=0);return;}
+  if(key==="ArrowUp"){cursorY>0&&(cursorY--,cursorX=Math.min(cursorX,lines[cursorY].length));return;}
+  if(key==="ArrowDown"){cursorY<lines.length-1&&(cursorY++,cursorX=Math.min(cursorX,lines[cursorY].length));return;}
+  if(key==="Home"){cursorX=0;return;}
+  if(key==="End"){cursorX=lines[cursorY].length;return;}
   if(key==="Backspace"){backspace();return;}
   if(key==="Delete"){del();return;}
   if(key==="Enter"){newline();return;}
@@ -141,38 +145,38 @@ const handle=(key)=>{
 };
 const segmentsFor=(line,lineIndex)=>{
   const view=line.slice(left,left+cols);
-  if(lineIndex!==cy)return[{m:view}];
-  const at=Math.max(0,Math.min(cols-1,cx-left)),
-    before=view.slice(0,at),
-    ch=view[at]??" ",
-    after=view.slice(at+1);
+  if(lineIndex!==cursorY)return[{m:view}];
+  const at=Math.max(0,Math.min(cols-1,cursorX-left));
+  const before=view.slice(0,at);
+  const ch=view[at]??" ";
+  const after=view.slice(at+1);
   return[{m:before},{m:ch,bg:"#FFCC00",clr:"Black"},...(after?[{m:after}]:[])];
 };
-const bar=(text,clr,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr,bg}];
-const header=()=>bar(`nano 2.10.73   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
+const bar=(text,color,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr: color,bg}];
+const header=()=>bar(`nano ${versionNum(version)}   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
 const footer=()=>[
   bar(message||"Ctrl+O save   Ctrl+X exit   arrows move","White","#757575"),
-  bar(`line ${cy+1}/${lines.length}  col ${cx+1}  ${cols}x${rows}`,"BrightWhite","#757575"),
+  bar(`line ${cursorY+1}/${lines.length}  col ${cursorX+1}  ${cols}x${rows}`,"BrightWhite","#757575"),
 ];
 const render=()=>{
-  if(cx<left)left=cx;
-  if(cx>=left+cols)left=cx-cols+1;
-  if(cy<top)top=cy;
-  if(cy>=top+editRows)top=cy-editRows+1;
+  if(cursorX<left)left=cursorX;
+  if(cursorX>=left+cols)left=cursorX-cols+1;
+  if(cursorY<top)top=cursorY;
+  if(cursorY>=top+editRows)top=cursorY-editRows+1;
   const area=[];
-  for(let r=0;r<editRows;r++){
-    const i=top+r;
+  for(let row=0;row<editRows;row++){
+    const i=top+row;
     area.push(i<lines.length?segmentsFor(lines[i],i):[]);
   }
   draw([header(),...area,...footer()]);
 };
 render();
-let i=keyboardInputBuffer.getValue().length;
+let nextKeyIndex=keyboardInputBuffer.getValue().length;
 while(!quit&&!signal.aborted){
   await sleep(50);
   const keys=keyboardInputBuffer.getValue();
-  if(keys.length<=i)continue;
-  for(;i<keys.length;i++)handle(keys[i]);
+  if(keys.length<=nextKeyIndex)continue;
+  for(;nextKeyIndex<keys.length;nextKeyIndex++)handle(keys[nextKeyIndex]);
   if(quit||signal.aborted)break;
   render();
 }

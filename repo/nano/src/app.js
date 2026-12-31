@@ -3,7 +3,7 @@ if(typeof setLogs!=="function"){
   mbshBridge.console.log("\\Rednano: this shell does not pass setLogs to scripts\\End");
   return;
 }
-const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/repo/nano/src/pkg.json").then(r=>r.json());
+const pkgInfo=await fetch("https://raw.githubusercontent.com/Beansite-Dev/bpkg/main/repo/nano/src/pkg.json").then(r=>r.ok?r.json():{version:[2,12,87]}).catch(()=>({version:[2,12,87]}));
 const version=pkgInfo.version;
 const versionNum=(version)=>version.join(".");
 const sleep=(timeoutMs)=>new Promise(r=>setTimeout(r,timeoutMs));
@@ -27,7 +27,8 @@ const rows=Math.max(6,Number(vars.screenY)||24);
 const editRows=rows-3;
 const base=[...initialLogs];
 const handleBase=[{t:"nl"}];
-const draw=(screen)=>setLogs([...base,...screen.flatMap((segs,rowIndex)=>[
+const draw=(screen)=>setLogs([//...base,
+  ...screen.flatMap((segs,rowIndex)=>[
   ...segs.map(s=>({t:"l",...s})),
   ...(rowIndex<screen.length-1?[{t:"nl"}]:[]),
 ]),...handleBase]);
@@ -152,7 +153,7 @@ const segmentsFor=(line,lineIndex)=>{
   return[{m:before},{m:ch,bg:"#FFCC00",clr:"Black"},...(after?[{m:after}]:[])];
 };
 const bar=(text,color,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr: color,bg}];
-const header=()=>bar(`nano $${versionNum(version)}   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
+const header=()=>bar(`nano ${versionNum(version)}   ${fileName}${dirty?" (modified)":""}`,"BrightWhite","#757575");
 const footer=()=>[
   bar(message||"Ctrl+O save   Ctrl+X exit   arrows move","White","#757575"),
   bar(`line ${cursorY+1}/${lines.length}  col ${cursorX+1}  ${cols}x${rows}`,"BrightWhite","#757575"),
