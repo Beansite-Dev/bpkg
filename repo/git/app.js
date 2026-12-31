@@ -1,13 +1,25 @@
 const{console:{log},mods,dirTree,lib:{parsePath,parseLog},signal,args,setLogs}=mbshBridge;
 if(typeof setLogs!=="function"){log("\\Redgit: this shell does not pass setLogs to scripts\\End");return;}
-const msg=(e)=>e instanceof Error?e.message:String(e);
-const enc=new TextEncoder();
-const dec=new TextDecoder("utf-8",{fatal:true});
-const fileMeta=(when,executable=false)=>{const t=when instanceof Date&&!isNaN(when)?when:new Date();return{access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:true,guests:false}},date:{created:t,modified:t,accessed:t},originalCreator:"git",typeof:{system:false,directory:false,executable}};};
-const dirMeta=(when)=>({...fileMeta(when,false),originalCreator:"git",typeof:{system:false,directory:true,executable:false}});
+const getMsg=(e)=>e instanceof Error?e.message:String(e);
+const encoder=new TextEncoder();
+const decoder=new TextDecoder("utf-8",{fatal:true});
+const fileMetadata=(date,executable=false)=>{
+  // const t=date instanceof Date&&!isNaN(date)?date:new Date();
+  if(!(date instanceof Date)||isNaN(date))date=new Date();
+  return{
+    access:{read:{administrators:true,users:true,guests:true},write:{administrators:true,users:true,guests:false}},
+    date:{created:t,modified:t,accessed:t},
+    originalCreator:"git",
+    typeof:{system:false,directory:false,executable}
+  };
+};
+const dirMetadata=(date)=>({...fileMetadata(date,false),originalCreator:"git",typeof:{system:false,directory:true,executable:false}});
 const isDirEntry=(e)=>!!e.metadata.typeof.directory;
-const labelOf=(e)=>isDirEntry(e)?e.name:(e.type?`${e.name}.${e.type}`:e.name);
-const splitName=(n)=>{const dot=n.lastIndexOf(".");return dot>0?{name:n.slice(0,dot),type:n.slice(dot+1)}:{name:n,type:""};};
+const labelOf=(e)=>{
+  if(isDirEntry(e))return e.name;
+  return e.type?`${e.name}.${e.type}`:e.name;
+}
+const splitName=(name)=>{const dot=name.lastIndexOf(".");return dot>0?{name:name.slice(0,dot),type:name.slice(dot+1)}:{name:name,type:""};};
 const rmrfWasm=(FS,p)=>{try{const st=FS.stat(p);if(FS.isDir(st.mode)){for(const e of FS.readdir(p)){if(e==="."||e==="..")continue;rmrfWasm(FS,p+"/"+e);}FS.rmdir(p);}else FS.unlink(p);}catch{};};
 let pushFailed=false;
 const stdoutCapture={lines:[]};
@@ -16,26 +28,26 @@ let inAsync=false;
 let progressParts=null;
 let progressPhase=null;
 let lastNetKb=0;
-const normalizeChunk=(s)=>String(s).replace(/^Counting objects:/,'remote: Counting objects:').replace(/^Compressing objects:/,'remote: Compressing objects:').replace(/^Enumerating objects:/,'remote: Enumerating objects:');
-const phaseOf=(s)=>{const t=String(s).trim().replace(/^remote:\s*/,'');const m=t.match(/^([^0-9%]*?)(?:\s*[\d%])/);return m?m[1].trim():t;};
-const transformChunk=(s)=>{
-  let m=String(s).match(/^Resolving deltas (\d+)\/(\d+)$/);
-  if(m&&m[1]===m[2])return `Resolving deltas: 100% (${m[1]}/${m[2]}), done.`;
-  m=String(s).match(/^net\s+\d+%\s*\(\s*(\d+)\s*kb,\s*(\d+)\/(\d+)\s*\)/);
-  if(m&&m[2]===m[3]){const mb=(parseInt(m[1],10)/1024).toFixed(2);return `Receiving objects: 100% (${m[2]}/${m[3]}), ${mb} MiB, done.`;}
-  return String(s);
+const normalizeChunk=(str)=>String(str).replace(/^Counting objects:/,'remote: Counting objects:').replace(/^Compressing objects:/,'remote: Compressing objects:').replace(/^Enumerating objects:/,'remote: Enumerating objects:');
+const phaseOf=(str)=>{const t=String(str).trim().replace(/^remote:\s*/,'');const m=t.match(/^([^0-9%]*?)(?:\s*[\d%])/);return m?m[1].trim():t;};
+const transformChunk=(str)=>{
+  let matchedStr=String(str).match(/^Resolving deltas (\d+)\/(\d+)$/);
+  if(matchedStr&&matchedStr[1]===matchedStr[2])return `Resolving deltas: 100% (${matchedStr[1]}/${matchedStr[2]}), done.`;
+  matchedStr=String(str).match(/^net\s+\d+%\s*\(\s*(\d+)\s*kb,\s*(\d+)\/(\d+)\s*\)/);
+  if(matchedStr&&matchedStr[2]===matchedStr[3]){const mb=(parseInt(matchedStr[1],10)/1024).toFixed(2);return `Receiving objects: 100% (${matchedStr[2]}/${matchedStr[3]}), ${mb} MiB, done.`;}
+  return String(str);
 };
 globalThis.wasmGitModuleOverrides={
-  print:(t)=>{
-    const raw=String(t);
+  print:(text)=>{
+    const raw=String(text);
     stdoutCapture.lines.push(raw);
     if(!inAsync)return;
     // capture net kb for later synthesis
-    const m=raw.match(/net\s+\d+%\s*\(\s*(\d+)\s*kb/);
-    if(m)lastNetKb=parseInt(m[1],10);
+    const matchedStr=raw.match(/net\s+\d+%\s*\(\s*(\d+)\s*kb/);
+    if(matchedStr)lastNetKb=parseInt(matchedStr[1],10);
   },
-  printErr:(t)=>{
-    const raw=String(t);
+  printErr:(text)=>{
+    const raw=String(text);
     stderrCapture.lines.push(raw);
   }
 };
@@ -56,8 +68,8 @@ const pushDir=async(FS,virtualNames,wasmPath)=>{
       let bytes;
       try{
         if(data instanceof Blob)bytes=new Uint8Array(await data.arrayBuffer());
-        else if(typeof data==="string")bytes=enc.encode(data);
-        else bytes=enc.encode(data==null?"":String(data));
+        else if(typeof data==="string")bytes=encoder.encode(data);
+        else bytes=encoder.encode(data==null?"":String(data));
         FS.writeFile(childWasm,bytes);
       }catch(e){
         pushFailed=true;
@@ -78,18 +90,24 @@ const pullDir=async(FS,wasmPath,uuidPath)=>{
     if(name==="."||name==="..")continue;
     present.add(name);
     const full=wasmPath+"/"+name;
-    let st;
-    try{st=FS.stat(full);}catch{continue;}
+    let stat;
+    try{stat=FS.stat(full);}catch{continue;}
     const hit=byLabel.get(name);
-    const isExec=!!(st.mode & 0o111);
-    if(FS.isDir(st.mode)){
+    const isExec=!!(stat.mode & 0o111);
+    if(FS.isDir(stat.mode)){
       let childUuids;
       if(hit&&isDirEntry(hit.entry)){
         childUuids=[...uuidPath,hit.uuid];
-        try{mods.modifyFilesystemObjectAttributes(uuidPath,hit.uuid,{metadata:{...hit.entry.metadata,date:{...hit.entry.metadata.date,modified:new Date(),accessed:new Date()}}});}catch{}
+        try{
+          mods.modifyFilesystemObjectAttributes(
+            uuidPath,
+            hit.uuid,
+            {metadata:{...hit.entry.metadata,date:{...hit.entry.metadata.date,modified:new Date(),accessed:new Date()}}}
+          );
+        }catch{}
       }else{
         if(hit&&!isDirEntry(hit.entry))continue;
-        try{childUuids=[...uuidPath,mods.createDirectory(uuidPath,{name,data:{},metadata:dirMeta(new Date())})];}
+        try{childUuids=[...uuidPath,mods.createDirectory(uuidPath,{name,data:{},metadata:dirMetadata(new Date())})];}
         catch{continue;}
       }
       await pullDir(FS,full,childUuids);
@@ -98,7 +116,7 @@ const pullDir=async(FS,wasmPath,uuidPath)=>{
       try{bytes=FS.readFile(full);}catch{continue;}
       if(!(bytes instanceof Uint8Array))bytes=new Uint8Array(bytes);
       let text=null;
-      try{text=dec.decode(bytes);}catch{text=null;}
+      try{text=decoder.decode(bytes);}catch{text=null;}
       const data=text!==null?text:new Blob([bytes]);
       if(hit&&!isDirEntry(hit.entry)){
         const prev=hit.entry.metadata;
@@ -112,7 +130,7 @@ const pullDir=async(FS,wasmPath,uuidPath)=>{
       }else{
         if(hit&&isDirEntry(hit.entry))continue;
         const{name:baseName,type}=splitName(name);
-        const meta=fileMeta(new Date(),isExec);
+        const meta=fileMetadata(new Date(),isExec);
         try{mods.createFile(uuidPath,{name:baseName,type,data,metadata:meta});}catch{}
       }
     }
@@ -137,21 +155,25 @@ const deriveCloneDir=(url)=>{
 };
 await (async()=>{
   const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[]}})();
-  const proxyUrl=(u)=>/^https?:\/\/github\.com\//.test(u)?u.replace(/^https?:\/\/github\.com\//,"https://cors.isomorphic-git.org/github.com/"):u;
+  const proxyUrl=(url)=>/^https?:\/\/github\.com\//.test(url)?url.replace(/^https?:\/\/github\.com\//,"https://cors.isomorphic-git.org/github.com/"):url;
   const gitArgs=args.slice(1).map(proxyUrl);
   if(gitArgs.length===0){log("Usage: git <command> [args...]");return;}
   if(gitArgs[0]==="clone" && gitArgs.length===2){
-    const d=deriveCloneDir(gitArgs[1]);
-    if(d)gitArgs.push(d);
+    const derivedDir=deriveCloneDir(gitArgs[1]);
+    if(derivedDir)gitArgs.push(derivedDir);
   }
   if(gitArgs[0]==="clone" && gitArgs.length>=3){
     log(`Cloning into '${gitArgs[2]}'...`);
   }
   log("\\Cyanloading wasm-git...\\End");
   let initGit;
-  try{const mod=await import("https://cdn.jsdelivr.net/npm/wasm-git@0.0.17/lg2_async.js");initGit=mod.default||mod;}catch(e){log(`\\Redgit: failed to load wasm-git: ${msg(e)}\\End`);return;}
+  try{
+    const mod=await import("https://cdn.jsdelivr.net/npm/wasm-git@0.0.17/lg2_async.js");initGit=mod.default||mod;
+  }catch(e){
+    log(`\\Redgit: failed to load wasm-git: ${getMsg(e)}\\End`);return;
+  }
   let git;
-  try{git=await initGit();}catch(e){log(`\\Redgit: failed to init wasm-git: ${msg(e)}\\End`);return;}
+  try{git=await initGit();}catch(e){log(`\\Redgit: failed to init wasm-git: ${getMsg(e)}\\End`);return;}
   const FS=git.FS;
   pushFailed=false;
   rmrfWasm(FS,"/work");
@@ -172,63 +194,62 @@ await (async()=>{
   let failed=false;
   let exitCode=0;
   try{
-    const rc=git.callMain(gitArgs);
-    if(typeof rc==="number" && rc!==0){failed=true;exitCode=rc;}
+    const returnCode=git.callMain(gitArgs);
+    if(typeof returnCode==="number" && returnCode!==0){failed=true;exitCode=returnCode;}
     if(isAsync){
       const deadline=Date.now()+120000;
       let lastTotal=stdoutCapture.lines.length+stderrCapture.lines.length;
       let stable=0;
       while(Date.now()<deadline){
         await new Promise(r=>setTimeout(r,250));
-        const cur=stdoutCapture.lines.length+stderrCapture.lines.length;
-        if(cur===lastTotal)stable++;else{stable=0;lastTotal=cur;}
-        let wtReady=false;
+        const current=stdoutCapture.lines.length+stderrCapture.lines.length;
+        if(current===lastTotal)stable++;else{stable=0;lastTotal=current;}
+        let workingTreeReady=false;
         if(gitArgs[0]==="clone"){
           try{
-            const wt=FS.readdir("/work/"+gitArgs[2]).filter(x=>x!=="."&&x!=="..");
-            wtReady=wt.some(x=>x!==".git");
+            const workingTree=FS.readdir("/work/"+gitArgs[2]).filter(x=>x!=="."&&x!=="..");
+            workingTreeReady=workingTree.some(x=>x!==".git");
           }catch{}
         }
-        if(wtReady && stable>=2)break;
-        if(!wtReady && stable>=4)break;
+        if(workingTreeReady&&stable>=2)break;
+        if(!workingTreeReady&&stable>=4)break;
       }
-      // post-process captured clone output into clean progress lines
       const renderTerminal=(lines)=>{
-        const out=[];let cur='';
+        const out=[];let current='';
         for(const raw of lines){
-          for(const ch of String(raw)){
-            if(ch==='\r')cur='';
-            else if(ch==='\n'){if(cur.trim()!=='')out.push(cur);cur='';}
-            else cur+=ch;
+          for(const char of String(raw)){
+            if(char==='\r')current='';
+            else if(char==='\n'){if(current.trim()!=='')out.push(current);current='';}
+            else current+=char;
           }
-          if(cur.trim()!==''){out.push(cur);cur='';}
+          if(current.trim()!==''){out.push(current);current='';}
         }
-        if(cur.trim()!=='')out.push(cur);
+        if(current.trim()!=='')out.push(current);
         return out;
       };
       for(const raw of [...stdoutCapture.lines,...stderrCapture.lines]){
-        const nm=String(raw).match(/net\s+\d+%\s*\(\s*(\d+)\s*kb/);
-        if(nm)lastNetKb=parseInt(nm[1],10);
+        const netMatch=String(raw).match(/net\s+\d+%\s*\(\s*(\d+)\s*kb/);
+        if(netMatch)lastNetKb=parseInt(netMatch[1],10);
       }
       const cleanLines=renderTerminal([...stdoutCapture.lines,...stderrCapture.lines]);
       const filtered=[];
       let totalN=null;
       for(const line of cleanLines){
-        const n=normalizeChunk(line.trim());
-        if(/^Resolving deltas 0\/0$/.test(n))continue;
-        if(/net\s+\d+%/.test(n)){
-          const nm=n.match(/net\s+\d+%\s*\(\s*(\d+)\s*kb/);
-          if(nm)lastNetKb=parseInt(nm[1],10);
+        const normalizedLine=normalizeChunk(line.trim());
+        if(/^Resolving deltas 0\/0$/.test(normalizedLine))continue;
+        if(/net\s+\d+%/.test(normalizedLine)){
+          const netMatch=normalizedLine.match(/net\s+\d+%\s*\(\s*(\d+)\s*kb/);
+          if(netMatch)lastNetKb=parseInt(netMatch[1],10);
           continue;
         }
-        const isIntermediateCounting=/Counting objects:/.test(n)&&!/done\./.test(n);
-        const isIntermediateCompressing=/Compressing objects:/.test(n)&&!/done\./.test(n);
-        const rmm=n.match(/^Resolving deltas (\d+)\/(\d+)$/);
-        const isIntermediateResolving=!!rmm&&rmm[1]!==rmm[2];
+        const isIntermediateCounting=/Counting objects:/.test(normalizedLine)&&!/done\./.test(normalizedLine);
+        const isIntermediateCompressing=/Compressing objects:/.test(normalizedLine)&&!/done\./.test(normalizedLine);
+        const resolvingDeltasMatch=normalizedLine.match(/^Resolving deltas (\d+)\/(\d+)$/);
+        const isIntermediateResolving=!!resolvingDeltasMatch&&resolvingDeltasMatch[1]!==resolvingDeltasMatch[2];
         if(isIntermediateCounting||isIntermediateCompressing||isIntermediateResolving)continue;
-        if(/\bTotal\b/.test(n)){
-          filtered.push(n);
-          const tm=n.match(/Total (\d+)/);
+        if(/\bTotal\b/.test(normalizedLine)){
+          filtered.push(normalizedLine);
+          const tm=normalizedLine.match(/Total (\d+)/);
           if(tm){
             totalN=tm[1];
             const mb=lastNetKb?(lastNetKb/1024).toFixed(2):null;
@@ -237,8 +258,8 @@ await (async()=>{
           }
           continue;
         }
-        if(rmm&&rmm[1]===rmm[2]){filtered.push(`Resolving deltas: 100% (${rmm[1]}/${rmm[2]}), done.`);continue;}
-        filtered.push(transformChunk(n));
+        if(resolvingDeltasMatch&&resolvingDeltasMatch[1]===resolvingDeltasMatch[2]){filtered.push(`Resolving deltas: 100% (${resolvingDeltasMatch[1]}/${resolvingDeltasMatch[2]}), done.`);continue;}
+        filtered.push(transformChunk(normalizedLine));
       }
       for(const l of filtered){
         setLogs(prev=>[...prev,...parseLog(l),{t:'nl'}]);
@@ -273,7 +294,7 @@ await (async()=>{
   }
   let rootUuidPath=[];
   try{rootUuidPath=mods.getUuidsFromDirectoryNames(cwd);}catch{rootUuidPath=[];}
-  try{await pullDir(FS,"/work",rootUuidPath);}catch(e){log(`\\Redgit: pull failed: ${msg(e)}\\End`);}
+  try{await pullDir(FS,"/work",rootUuidPath);}catch(e){log(`\\Redgit: pull failed: ${getMsg(e)}\\End`);}
   if(!isAsync){
     const all=[...stdoutCapture.lines,...stderrCapture.lines];
     for(const raw of all){
