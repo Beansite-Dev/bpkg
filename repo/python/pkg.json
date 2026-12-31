@@ -1,0 +1,15 @@
+{
+  "bundledFiles": [
+    {
+      "destination": "/bin/",
+      "name": "python.js",
+      "src": "./app.js"
+    }
+  ],
+  "name": "python",
+  "version": [
+    0,
+    1,
+    0
+  ]
+}

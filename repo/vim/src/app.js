@@ -45,7 +45,7 @@ const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{ret
 let path=[];
 let dirUuids=[];
 let lines=[""];
-let cursorX=0,cursorY=0,top=0,left=0;
+let cursorX=1,cursorY=1,top=0,left=0;
 let dirty=false,quit=false;
 let message="";
 try{
@@ -122,22 +122,57 @@ const newLine=()=>{
   lines[cursorY]-line.slice(0,cursorX);
   lines.splice(cursorY+1,0,line.slice(cursorX));
   cursorY++;
-  cursorX=0;
+  cursorX=1;
   dirty=true;
 }
+
 const setEditorMode=(mode)=>{
   editorMode=mode;
   //more stuff here
 }
+const moveUp=()=>{
+  if(cursorY>0){cursorY--;}
+  else{cursorX=1;}
+}
+const moveDown=()=>{
+  if(cursorY===lines.length)cursorX=lines[cursorY].length;
+  else cursorY++;
+}
+const moveLeft=()=>{
+  if(cursorY>1&&cursorX===1){cursorY--;cursorX=lines[cursorY.length];}
+  else if(cursorX>1){cursorX--;}
+}
+const moveRight=()=>{
+  if(cursorX===lines[cursorY].length&&cursorY<lines.length){cursorY++;cursorX=0;}
+  else if(cursorX<lines[cursorY].length){cursorX++;}
+}
+const whitespace=[" ","\t","\n","\r"];
+const toNextWordStart=()=>{while(!whitespace.includes(lines[cursorY][cursorX-1]))moveRight();}
+
+const toPreviousWordStart=()=>{while(!whitespace.includes(lines[cursorY][cursorX+1]))moveLeft();}
+const toCurrentWordEnd=()=>{while(!whitespace.includes(lines[cursorY][cursorX+1]))moveRight();}
+const toLineStart=()=>cursorX=1;
+const toFirstNonWhitespace=()=>{
+  cursorX=1;
+  while(whitespace.includes(lines[cursorY][cursorX-1]))moveRight();
+}
+const toLineEnd=()=>{cursorX=lines[cursorY].length;}
+const toTopOfFile=()=>{cursorY=1;cursorX=1;}
+const toBottomOfFile=()=>{cur}
 const normalModeVimKeymap={
   "i":()=>{setEditorMode("insert");},
-  "h":()=>{ //up
-    if(cursorY>0){cursorY--;}
-    else{cursorX=0;}
-  },
-  "l":()=>{ //down
-    if(cursorY===lines.length)cursorX=lines[cursorY].length;
-  }
+  "j":()=>moveDown(),
+  "k":()=>moveUp(),
+  "h":()=>moveLeft(),
+  "l":()=>moveRight(),
+  "w":()=>toNextWordStart(),
+  "b":()=>toPreviousWordStart(),
+  "e":()=>toCurrentWordEnd(),
+  "0":()=>toLineStart(),
+  "Shift+6":()=>toFirstNonWhitespace(),
+  "Shift+4":()=>toLineEnd(),
+  "g":()=>toTopOfFile(),
+  "Shift+G":()=>toBottomOfFile(),
 }
 const insertModeVimKeymap={
   "Escape":()=>{setEditorMode(normal)}
