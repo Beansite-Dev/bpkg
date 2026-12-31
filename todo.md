@@ -1,4 +1,4 @@
-- add python using [wasmer-python](https://github.com/wasmerio/wasmer-python)
+- add python using [pyodide](https://github.com/pyodide/pyodide)
 - add htop
 - add btop
 - add vim
