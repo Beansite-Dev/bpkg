@@ -85,3 +85,24 @@ const save=()=>{
     message=getMsg(e);
   }
 }
+const insert=(s)=>{
+  const line=lines[cursorY];
+  lines[cursorY]=line.slice(0,cursorX)+s+line.slice(cursorX);
+  cursorX+=s.length;
+  dirty=true;
+}
+const backspace=()=>{
+  if(cursorX>0){
+    const line=lines[cursorY];
+    lines[cursorY]=lines.slice(0,cursorX-1)+line.slice(cursorX);
+    cursorX--;
+    dirty=true;
+  }
+  else if(cursorY>0){
+    cursorX=lines[cursorY-1].length;
+    lines[cursorY-1]=lines[cursorY-1]+lines[cursorY];
+    lines.splice(cursorY,1);
+    cursorY--;
+    dirty=true;
+  }
+}
