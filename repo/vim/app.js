@@ -25,15 +25,17 @@ if(!Object.hasOwn(vars,"screenX")||!Object.hasOwn(vars,"screenY")){
 let editorMode="normal";
 const cols=Number(vars.screenX)||80;
 const rows=Number(vars.screenY)||24;
-const editRows=rows-1;
+const editRows=rows-2;
 const handleBase=[{t:"nl"}];
+const cmdBarText="";
+const isInCmdBar=false;
 const draw=(screen)=>setLogs([//...base,
   ...screen.flatMap((segs,rowIndex)=>[
   ...segs.map(s=>({t:"l",...s})),
   ...(rowIndex<screen.length-1?[{t:"nl"}]:[]),
 ]),...handleBase]);
 const fileArg=args[1];
-if(!fileArg||fileArg==="help"){
+if(!fileArg){
   setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage: vim <file>",clr:"Red"},{t:"nl"}]);
   return;
 }
@@ -86,7 +88,8 @@ const save=()=>{
     message=getMsg(e);
   }
 }
-const insert=(s)=>{
+const insert=(s,cmdBar=false)=>{
+  if(cmdBar)cmdBarText+=s;
   const line=lines[cursorY];
   lines[cursorY]=line.slice(0,cursorX)+s+line.slice(cursorX);
   cursorX+=s.length;
@@ -125,21 +128,20 @@ const newLine=()=>{
   cursorX=0;
   dirty=true;
 }
-
+//#region Helpers
 const setEditorMode=(mode)=>{
   editorMode=mode;
-  //more stuff here
 }
 const moveUp=()=>{
   if(cursorY>0){cursorY--;}
-  else{cursorX=0;}
+  else{cursorX0;}
 }
 const moveDown=()=>{
   if(cursorY===lines.length)cursorX=lines[cursorY].length;
   else cursorY++;
 }
 const moveLeft=()=>{
-  if(cursorY>1&&cursorX===1){cursorY--;cursorX=lines[cursorY.length];}
+  if(cursorY>1&&cursorX===0){cursorY--;cursorX=lines[cursorY.length];}
   else if(cursorX>1){cursorX--;}
 }
 const moveRight=()=>{
@@ -147,45 +149,107 @@ const moveRight=()=>{
   else if(cursorX<lines[cursorY].length){cursorX++;}
 }
 const whitespace=[" ","\t","\n","\r"];
-const toNextWordStart=()=>{
-  while(!whitespace.includes(lines[cursorY][cursorX-1]))moveRight();
-}
-const toPreviousWordStart=()=>{
-  while(!whitespace.includes(lines[cursorY][cursorX+1]))moveLeft();
-}
-const toCurrentWordEnd=()=>{
-  while(!whitespace.includes(lines[cursorY][cursorX+1]))moveRight();
-}
-const toLineStart=()=>{
-  cursorX=1;
-}
+const toNextWordStart=()=>{while(!whitespace.includes(lines[cursorY][cursorX-1]))moveRight();}
+
+const toPreviousWordStart=()=>{while(!whitespace.includes(lines[cursorY][cursorX+1]))moveLeft();}
+const toCurrentWordEnd=()=>{while(!whitespace.includes(lines[cursorY][cursorX+1]))moveRight();}
+const toLineStart=()=>cursorX=0;
 const toFirstNonWhitespace=()=>{
-
+  toLineStart();
+  while(whitespace.includes(lines[cursorY][cursorX-1]))moveRight();
 }
-const toLineEnd=()=>{
-
+const toLineEnd=()=>{cursorX=lines[cursorY].length;}
+const toTopOfFile=()=>{cursorY=0;cursorX=0;}
+const toBottomOfFile=()=>{cur}
+//#endregion Helpers
+//#region Keymaps
+const cmds={
+  ":q":()=>{
+    if(dirty) message="No write since last change (add ! to override)";
+    else quit=true;
+  },
+  ":q!":()=>{quit=true;},
+  ":wq":()=>{save();quit=true;},
+  ":wq!":()=>{save();quit=true;},
+  ":w":save
 }
 const normalModeVimKeymap={
-  "i":()=>{setEditorMode("insert");},
-  "j":()=>moveDown(),
-  "k":()=>moveUp(),
-  "h":()=>moveLeft(),
-  "l":()=>moveRight(),
-  "w":()=>toNextWordStart(),
-  "b":()=>toPreviousWordStart(),
-  "e":()=>toCurrentWordEnd()
+  "i":()=>{if(!isInCmdBar)setEditorMode("insert");},
+  "j":()=>{if(!isInCmdBar)moveDown();else insert("j",true)},
+  "k":()=>{if(!isInCmdBar)moveUp();else insert("k",true)},
+  "h":()=>{if(!isInCmdBar)moveLeft();else insert("h",true)},
+  "l":()=>{if(!isInCmdBar)moveRight();else insert("l",true)},
+  "w":()=>{if(!isInCmdBar)toNextWordStart();else insert("w",true)},
+  "b":()=>{if(!isInCmdBar)toPreviousWordStart();else insert("b",true)},
+  "e":()=>{if(!isInCmdBar)toCurrentWordEnd();else insert("e",true)},
+  "0":()=>{if(!isInCmdBar)toLineStart();else insert("0",true)},
+  "Shift+6":()=>{if(!isInCmdBar)toFirstNonWhitespace();else insert("^",true)},
+  "Shift+4":()=>{if(!isInCmdBar)toLineEnd();else insert("$",true)},
+  "g":()=>{if(!isInCmdBar)toTopOfFile();else insert("g",true)},
+  "Shift+G":()=>{if(!isInCmdBar)toBottomOfFile();else insert("G",true)},
+  "Shift+;":()=>cmdBarText=cmdBarText.startsWith(":")?":":"",
+  "Backspace":()=>{if(isInCmdBar)cmdBarText=cmdBarText.slice(0,-1)}
 }
 const insertModeVimKeymap={
-  "Escape":()=>{setEditorMode(normal)}
+  "Escape":()=>setEditorMode("normal"),
+  "ArrowLeft":()=>moveLeft,
+  "ArrowRight":()=>moveRight,
+  "ArrowUp":()=>moveUp,
+  "ArrowDown":()=>moveDown,
+  "Home":()=>toLineStart,
+  "End":()=>toLineEnd,
+  "Backspace":()=>backspace(),
+  "Delete":()=>del(),
+  "Enter":()=>newLine(),
+  "Tab":()=>insert("\t"),
 }
-const keymaps={"normal":normalModeVimKeymap,insert:insertModeVimKeymap}
+const keymaps={"normal":normalModeVimKeymap,"insert":insertModeVimKeymap}
+//#endregion Keymaps
+//#region Handlers
 const handle=(key)=>{
-  if(keymaps[editorMode]==undefined){
-    setLogs([...initialLogs,{t:"nl"},
-      {t:"l",m:`vim: Invalid Mode: ${editorMode}`,clr:"Red"},{t:"nl"}
-    ]);
-    quit=true;
-    return;
-  }
+  if(editorMode==="insert"&&keymaps[editorMode]&&key.length===1)insert(key);
   keymaps[editorMode][key]();
 }
+const segmentsFor=(line,lineIndex)=>{
+  const view=line.slice(left,left+cols);
+  if(lineIndex!==cursorY)return[{m:view}];
+  const at=Math.max(0,Math.min(cols-1,cursorX-left));
+  const before=view.slice(0,at);
+  const ch=view[at]??" ";
+  const after=view.slice(at+1);
+  return[{m:before},{m:ch,bg:"#FFCC00",clr:"Black"},...after?[{m:after}]:[]];
+}
+const bar=(text,color,bg)=>[{m:text.slice(0,cols).padEnd(cols),clr:color,bg}];
+const commandBar=()=>bar(cmdBarText,"White","Black");
+// const footer=()=>[bar(message?`${message}${" ".repeat(cols-message.length-8)}`:`${editorMode==="insert"?
+//   "--INSERT--":""}${" ".repeat(cols-18)}${cursorX+1},${cursorY+1}`,"White","Black")];
+const footer=()=>{
+  if(message)return[bar(message+" ".repeat(cols-message.length-8)+`${cursorX+1},${cursorY+1}`,"White","Red")];
+  if(editorMode==="insert")return[bar("--INSERT--"+" ".repeat(cols-18)+`${cursorX},${cursorY}`,"White","Black")];
+  return[bar(" ".repeat(cols-8)+`${cursorX},${cursorY}`,"White,Black")];
+}
+const render=()=>{
+  if(cursorX<left)left=cursorX;
+  if(cursorX>=left+cols)left=cursorX-cols+1;
+  if(cursorY<top)top=cursorY;
+  if(cursorY>=top+editRows)top=cursorY-editRows+1;
+  const area=[];
+  for(let row=0;row<editRows;row++){
+    const i=top+row;
+    area.push(i<lines.length?segmentsFor(lines[i],i):[]);
+  }
+  draw([header(),...area,...footer()]);
+}
+render();
+let nextKeyIndex=keyboardInputBuffer.getValue();
+while(!quit&&!signal.aborted){
+  await sleep(50);
+  isInCmdBar=cmdBarText[0]===":";
+  const keys=keyboardInputBuffer.getValue();
+  if(keys.length<=nextKeyIndex)continue;
+  for(;nextKeyIndex<keys.length;nextKeyIndex++)handle(keys[nextKeyIndex]);
+  if(quit||signal.aborted)break;
+  render();
+}
+if(signal.aborted)setLogs([...base,{t:"nl"}]);
+else setLogs([...base,{t:"nl"},{t:"l",m:`vim: closed ${fileName}`, clr:"Gray"},{t:"nl"}]);

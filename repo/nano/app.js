@@ -33,7 +33,11 @@ const draw=(screen)=>setLogs([//...base,
 ]),...handleBase]);
 const fileArg=args[1];
 if(!fileArg){
-  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage: nano <file>",clr:"Red"},{t:"nl"}]);
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"nano: no file specified",clr:"Red"},{t:"nl"}]);
+  return;
+}
+if(fileArg==="help"){
+  setLogs(log=>[...log,{t:"nl"},{t:"l",m:"Usage:"},{t:"nl"},{t:"l",m:"nano <file>"},{t:"nl"}]);
   return;
 }
 const cwd=(()=>{try{return mods.getNamesFromUuids([...(dirTree??[])]);}catch{return[];}})();
@@ -139,7 +143,7 @@ const handle=(key)=>{
   if(key==="Backspace"){backspace();return;}
   if(key==="Delete"){del();return;}
   if(key==="Enter"){newline();return;}
-  if(key==="Tab"){insert("  ");return;}
+  if(key==="Tab"){insert("\t");return;}
   if(key.length===1)insert(key);
 };
 const segmentsFor=(line,lineIndex)=>{

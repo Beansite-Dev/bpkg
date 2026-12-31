@@ -143,7 +143,7 @@ const handle=(key)=>{
   if(key==="Backspace"){backspace();return;}
   if(key==="Delete"){del();return;}
   if(key==="Enter"){newline();return;}
-  if(key==="Tab"){insert("  ");return;}
+  if(key==="Tab"){insert("\t");return;}
   if(key.length===1)insert(key);
 };
 const segmentsFor=(line,lineIndex)=>{

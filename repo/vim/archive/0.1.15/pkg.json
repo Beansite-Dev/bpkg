@@ -1,0 +1,11 @@
+{
+  "bundledFiles": [
+    {
+      "destination": "/bin/",
+      "name": "vim.js",
+      "src": "./app.js"
+    }
+  ],
+  "name": "vim",
+  "version": [0,1,15]
+}
