@@ -32,7 +32,7 @@ body button.active {
 .openFile {
   height: 20rem;
   resize: none;
-  width: 35rem;
+  width: 60;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -117,8 +117,8 @@ body button.active {
 }
 
 .browser {
-  height: 15rem;
-  width: 35rem;
+  height: 35rem;
+  width: 50rem;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -170,7 +170,7 @@ body button.active {
 
 .shell {
   height: 25rem;
-  width: 35rem;
+  width: 50rem;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -216,7 +216,7 @@ textarea {
 
 .WinHost {
   height: 25rem;
-  width: 35rem;
+  width: 50rem;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -253,7 +253,7 @@ p {
 }
 
 .nav {
-  width: 35rem;
+  width: 50rem;
   max-width: 100%;
 }
 
@@ -338,7 +338,7 @@ p {
 }
 
 .shell.files {
-  width: 35rem;
+  width: 50rem;
   max-width: 100%;
   height: 4.5rem;
   margin: 0;

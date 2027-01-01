@@ -29,7 +29,7 @@ body {
 .openFile {
   height: 20rem;
   resize: none;
-  width: 35rem;
+  width: 60;
   .token.operator,.token.entity,.token.url{background:none!important}
   max-width: 100vw;
   max-height: 100vh;
@@ -107,8 +107,8 @@ body {
   opacity: .75;
 }
 .browser {
-  height: 15rem;
-  width: 35rem;
+  height: 35rem;
+  width: 50rem;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -159,7 +159,7 @@ body {
 }
 .shell {
   height: 25rem;
-  width: 35rem;
+  width: 50rem;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -200,7 +200,7 @@ textarea {
 }
 .WinHost {
   height: 25rem;
-  width: 35rem;
+  width: 50rem;
   max-width: 100vw;
   max-height: 100vh;
   display: block;
@@ -233,7 +233,7 @@ p {
   display: none;
 }
 .nav {
-  width: 35rem;
+  width: 50rem;
   max-width: 100%;
 }
 .nav input {
@@ -304,7 +304,7 @@ p {
   display: none;
 }
 .shell.files {
-  width: 35rem;
+  width: 50rem;
   max-width: 100%;
   height: 4.5rem;
   margin: 0;
